@@ -9,6 +9,8 @@ import { Z_ELEVATION, Z_INDEX } from '@/constants/zIndex';
 
 type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
 
+const VISIBLE_TABS = new Set(['index', 'diary', 'progress', 'more']);
+
 const TAB_CONFIG: Record<string, { label: string }> = {
   index: { label: 'Dashboard' },
   diary: { label: 'Diary' },
@@ -33,6 +35,8 @@ function PillTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
   const bottomPadding = Math.max(insets.bottom, 10);
+  const currentRouteName = state.routes[state.index]?.name ?? 'index';
+  const visibleRoutes = state.routes.filter((route) => VISIBLE_TABS.has(route.name));
 
   return (
     <View
@@ -48,8 +52,10 @@ function PillTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
       }}
     >
       <View className="flex-row items-center gap-1">
-        {state.routes.map((route, index) => {
-          const isFocused = state.index === index;
+        {visibleRoutes.map((route) => {
+          const isFocused =
+            currentRouteName === route.name ||
+            (route.name === 'more' && currentRouteName === 'food-library');
           const config = TAB_CONFIG[route.name] ?? { label: route.name };
           const tint = isFocused ? colors.tabBarActive : colors.tabBarInactive;
 
@@ -59,7 +65,7 @@ function PillTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
               target: route.key,
               canPreventDefault: true,
             });
-            if (!isFocused && !event.defaultPrevented) {
+            if (!event.defaultPrevented && currentRouteName !== route.name) {
               navigateToTab(route.key);
             }
           };
@@ -115,6 +121,7 @@ export default function TabsLayout() {
       <Tabs.Screen name="diary" options={{ title: 'Diary' }} />
       <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
       <Tabs.Screen name="more" options={{ title: 'More' }} />
+      <Tabs.Screen name="food-library" options={{ href: null, title: 'Food library' }} />
     </Tabs>
   );
 }

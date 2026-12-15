@@ -49,7 +49,7 @@ export default function RootLayout() {
           card: THEME_COLORS.dark.surface,
           text: THEME_COLORS.dark.textPrimary,
           border: THEME_COLORS.dark.border,
-          primary: THEME_COLORS.dark.emerald,
+          primary: THEME_COLORS.dark.primary,
         },
       }
     : {
@@ -60,7 +60,7 @@ export default function RootLayout() {
           card: THEME_COLORS.light.surface,
           text: THEME_COLORS.light.textPrimary,
           border: THEME_COLORS.light.border,
-          primary: THEME_COLORS.light.emerald,
+          primary: THEME_COLORS.light.primary,
         },
       };
 
@@ -71,10 +71,10 @@ export default function RootLayout() {
           <StatusBar style={isDark ? 'light' : 'dark'} />
           {!dbReady ? (
             <View
-              className={`flex-1 items-center justify-center bg-zinc-50 dark:bg-zinc-950 ${Z_CLASS.system}`}
+              className={`flex-1 items-center justify-center bg-[#FCFCFE] dark:bg-[#0B0E17] ${Z_CLASS.system}`}
               style={getLayerStyle('system')}
             >
-              <ActivityIndicator size="large" color={THEME_COLORS.light.emerald} />
+              <ActivityIndicator size="large" color={THEME_COLORS.light.primary} />
             </View>
           ) : (
             <Stack screenOptions={{ headerShown: false }}>

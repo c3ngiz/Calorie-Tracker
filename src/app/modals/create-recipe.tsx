@@ -1,13 +1,14 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Plus, Search, Trash2, X } from 'lucide-react-native';
+import { Check, ChevronLeft, FileText, Minus, Plus, Search, X } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, TextInput, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FormContainer } from '@/components/FormContainer';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
-import { StyledInput } from '@/components/StyledInput';
-import { UI_CLASSES, getThemeColors } from '@/constants/theme';
+import { UI_CLASSES, getInputBorderClass, getThemeColors } from '@/constants/theme';
+import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
 import { createRecipe, getAllFoods } from '@/db/foodQueries';
 import type { Food } from '@/types/models';
 import {
@@ -15,22 +16,27 @@ import {
   calculateMacrosForPortion,
   normalizeRecipeTo100g,
   parseNumericInput,
+  roundMacro,
 } from '@/utils/macros';
 
 interface SelectedIngredient {
   food: Food;
-  gramsText: string;
+  multiplier: number;
 }
 
 export default function CreateRecipeModal() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
 
   const [recipeName, setRecipeName] = useState('');
+  const [servingsText, setServingsText] = useState('1');
+  const [focusedField, setFocusedField] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [availableFoods, setAvailableFoods] = useState<Food[]>([]);
   const [selectedIngredients, setSelectedIngredients] = useState<SelectedIngredient[]>([]);
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useFocusEffect(
@@ -39,13 +45,30 @@ export default function CreateRecipeModal() {
     }, [searchQuery])
   );
 
+  const servings = Math.max(1, parseNumericInput(servingsText) ?? 1);
+
   const normalizedPreview = useMemo(() => {
-    const parsedItems = selectedIngredients.map((item) => ({
-      food: item.food,
-      grams: parseNumericInput(item.gramsText) ?? 0,
-    }));
+    const parsedItems = selectedIngredients.map((item) => {
+      const baseGrams =
+        item.food.default_portion_grams && item.food.default_portion_grams > 0
+          ? item.food.default_portion_grams
+          : 100;
+      return {
+        food: item.food,
+        grams: baseGrams * item.multiplier,
+      };
+    });
     return normalizeRecipeTo100g(parsedItems);
   }, [selectedIngredients]);
+
+  const perServingMacros = useMemo(() => {
+    return {
+      calories: Math.round(normalizedPreview.totalMacros.calories / servings),
+      carbs: roundMacro(normalizedPreview.totalMacros.carbs / servings, 0),
+      protein: roundMacro(normalizedPreview.totalMacros.protein / servings, 0),
+      fat: roundMacro(normalizedPreview.totalMacros.fat / servings, 0),
+    };
+  }, [normalizedPreview, servings]);
 
   const handleAddIngredient = (food: Food) => {
     setError(null);
@@ -53,19 +76,20 @@ export default function CreateRecipeModal() {
       if (prev.some((item) => item.food.id === food.id)) {
         return prev;
       }
-      return [...prev, { food, gramsText: '100' }];
+      return [...prev, { food, multiplier: 1 }];
     });
+    setPickerOpen(false);
   };
 
-  const handleUpdateGrams = (foodId: number, gramsText: string) => {
+  const handleStepMultiplier = (foodId: number, delta: number) => {
     setError(null);
     setSelectedIngredients((prev) =>
-      prev.map((item) => (item.food.id === foodId ? { ...item, gramsText } : item))
+      prev
+        .map((item) =>
+          item.food.id === foodId ? { ...item, multiplier: roundMacro(item.multiplier + delta, 1) } : item
+        )
+        .filter((item) => item.multiplier > 0)
     );
-  };
-
-  const handleRemoveIngredient = (foodId: number) => {
-    setSelectedIngredients((prev) => prev.filter((item) => item.food.id !== foodId));
   };
 
   const handleSave = () => {
@@ -80,17 +104,24 @@ export default function CreateRecipeModal() {
       return;
     }
 
-    const parsedIngredients = selectedIngredients.map((item) => ({
-      food: item.food,
-      grams: parseNumericInput(item.gramsText) ?? 0,
-    }));
-
-    if (parsedIngredients.some((item) => item.grams <= 0)) {
-      setError('Every ingredient must have a weight greater than 0g.');
+    const parsedServings = parseNumericInput(servingsText);
+    if (parsedServings === null || parsedServings <= 0) {
+      setError('Enter a valid number of servings.');
       return;
     }
 
-    createRecipe(trimmedName, parsedIngredients);
+    const parsedIngredients = selectedIngredients.map((item) => {
+      const baseGrams =
+        item.food.default_portion_grams && item.food.default_portion_grams > 0
+          ? item.food.default_portion_grams
+          : 100;
+      return {
+        food: item.food,
+        grams: baseGrams * item.multiplier,
+      };
+    });
+
+    createRecipe(trimmedName, parsedIngredients, parsedServings);
     router.back();
   };
 
@@ -98,208 +129,340 @@ export default function CreateRecipeModal() {
 
   return (
     <ScreenWrapper edges={['top', 'bottom', 'left', 'right']}>
-      <View className="flex-row items-center justify-between border-b border-zinc-200 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-zinc-900">
-        <Text className="text-lg font-bold text-zinc-900 dark:text-zinc-50">Create Recipe</Text>
+      <FormContainer contentClassName="px-5 pt-2 pb-6 gap-4">
         <Pressable
           onPress={() => router.back()}
-          hitSlop={10}
-          accessibilityLabel="Close create recipe modal"
-          className="h-9 w-9 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800"
+          hitSlop={8}
+          className="flex-row items-center gap-1 self-start py-1 active:opacity-75"
         >
-          <X size={18} color={colors.textPrimary} />
-        </Pressable>
-      </View>
-
-      <FormContainer contentClassName="p-4 gap-4">
-        <View className={`p-4 ${UI_CLASSES.card}`}>
-          <StyledInput
-            label="Recipe Name"
-            labelClassName="text-zinc-900 dark:text-zinc-50 text-sm"
-            value={recipeName}
-            onChangeText={(text) => {
-              setRecipeName(text);
-              setError(null);
-            }}
-            placeholder="e.g., Chicken Rice Bowl"
-            className="font-normal"
-          />
-        </View>
-
-        <View className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-          <View className="flex-row items-center justify-between">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Normalized Per 100g
-            </Text>
-            <Text className="text-xs font-medium text-zinc-500 tabular-nums dark:text-zinc-400">
-              Total batch: {normalizedPreview.totalGrams}g ({normalizedPreview.totalMacros.calories}{' '}
-              kcal)
-            </Text>
-          </View>
-          <Text className="mt-2 text-3xl font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
-            {normalizedPreview.per100g.calories_per_100g} kcal
+          <ChevronLeft size={17} color={colors.textSecondary} />
+          <Text className="text-[13px] font-semibold text-[#575F70] dark:text-slate-400">
+            Library
           </Text>
-          <View className="mt-3 flex-row gap-2">
-            <View className="flex-1 rounded-xl bg-zinc-100 px-3 py-2 dark:bg-zinc-800">
-              <Text className="text-xs font-medium text-sky-600 dark:text-sky-400">Carbs</Text>
-              <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                {normalizedPreview.per100g.carbs_per_100g.toFixed(1)}g
-              </Text>
-            </View>
-            <View className="flex-1 rounded-xl bg-zinc-100 px-3 py-2 dark:bg-zinc-800">
-              <Text className="text-xs font-medium text-violet-600 dark:text-violet-400">
-                Protein
-              </Text>
-              <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                {normalizedPreview.per100g.protein_per_100g.toFixed(1)}g
-              </Text>
-            </View>
-            <View className="flex-1 rounded-xl bg-zinc-100 px-3 py-2 dark:bg-zinc-800">
-              <Text className="text-xs font-medium text-amber-600 dark:text-amber-400">Fat</Text>
-              <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                {normalizedPreview.per100g.fat_per_100g.toFixed(1)}g
-              </Text>
-            </View>
-          </View>
-        </View>
-
-        <View className="gap-2.5 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-          <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-            Ingredients ({selectedIngredients.length})
-          </Text>
-          {selectedIngredients.length === 0 ? (
-            <Text className="py-2 text-sm text-zinc-500 dark:text-zinc-400">
-              Pick foods below to compose your recipe.
-            </Text>
-          ) : (
-            selectedIngredients.map((item) => {
-              const grams = parseNumericInput(item.gramsText) ?? 0;
-              const portion = calculateMacrosForPortion(item.food, grams);
-              return (
-                <View
-                  key={item.food.id}
-                  className="flex-row items-center justify-between gap-2 rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-950"
-                >
-                  <View className="flex-1">
-                    <Text
-                      className="text-sm font-medium text-zinc-900 dark:text-zinc-50"
-                      numberOfLines={1}
-                    >
-                      {item.food.name}
-                    </Text>
-                    <Text className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-                      {portion.calories} kcal · C {portion.carbs}g · P {portion.protein}g · F{' '}
-                      {portion.fat}g
-                    </Text>
-                  </View>
-                  <View className="flex-row items-center gap-1.5">
-                    <TextInput
-                      value={item.gramsText}
-                      onChangeText={(text) => handleUpdateGrams(item.food.id, text)}
-                      keyboardType="decimal-pad"
-                      className="w-20 rounded-lg border border-zinc-200 bg-zinc-100 px-2.5 py-1.5 text-right text-sm font-semibold text-zinc-900 tabular-nums dark:border-zinc-800 dark:bg-zinc-800 dark:text-zinc-50"
-                    />
-                    <Text className="text-xs text-zinc-500 dark:text-zinc-400">g</Text>
-                    <Pressable
-                      onPress={() => handleRemoveIngredient(item.food.id)}
-                      hitSlop={8}
-                      accessibilityLabel={`Remove ${item.food.name}`}
-                      className="ml-1 p-1"
-                    >
-                      <Trash2 size={16} color={colors.danger} />
-                    </Pressable>
-                  </View>
-                </View>
-              );
-            })
-          )}
-        </View>
-
-        {error ? (
-          <Text className="px-1 text-sm font-medium text-rose-600 dark:text-rose-400">
-            {error}
-          </Text>
-        ) : null}
-
-        <Pressable
-          onPress={handleSave}
-          className="items-center rounded-xl bg-emerald-600 py-3.5 active:opacity-90 dark:bg-emerald-500"
-        >
-          <Text className="text-base font-semibold text-white dark:text-zinc-950">Save Recipe</Text>
         </Pressable>
 
-        <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
-          <View className="flex-row items-center justify-between">
-            <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              Add Ingredients
+        <View className="gap-1.5">
+          <Text className="text-[10px] font-bold tracking-[1.35px] text-[#575F70] uppercase dark:text-slate-400">
+            RECIPE BUILDER
+          </Text>
+          <Text className="text-[40px] leading-[44px] font-semibold tracking-tight text-[#141822] dark:text-slate-50">
+            New recipe
+          </Text>
+          <Text className="text-[14px] text-[#575F70] dark:text-slate-400">
+            Combine saved foods into a recipe you can log again.
+          </Text>
+        </View>
+
+        <View className="gap-3">
+          <View className="gap-1.5">
+            <Text className="text-[13px] font-semibold text-[#141822] dark:text-slate-100">
+              Recipe name
             </Text>
-            <Pressable
-              onPress={() => router.push('/modals/create-food')}
-              className="rounded-full bg-emerald-500/10 px-3 py-1 dark:bg-emerald-500/15"
+            <TextInput
+              value={recipeName}
+              onChangeText={(text) => {
+                setRecipeName(text);
+                setError(null);
+              }}
+              onFocus={() => setFocusedField('name')}
+              onBlur={() => setFocusedField(null)}
+              placeholder="e.g., Chicken grain bowl"
+              placeholderTextColor={colors.textSecondary}
+              className={`rounded-[13px] border bg-white px-3.5 py-3.5 text-[15px] font-medium text-[#141822] dark:bg-[#141824] dark:text-slate-50 ${getInputBorderClass(
+                focusedField === 'name'
+              )}`}
+            />
+          </View>
+
+          <View className="gap-1.5">
+            <Text className="text-[13px] font-semibold text-[#141822] dark:text-slate-100">
+              Servings
+            </Text>
+            <View
+              className={`flex-row items-center justify-between rounded-[13px] border bg-white px-3.5 py-3.5 dark:bg-[#141824] ${getInputBorderClass(
+                focusedField === 'servings'
+              )}`}
             >
-              <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                + New Food
+              <TextInput
+                value={servingsText}
+                onChangeText={(text) => {
+                  setServingsText(text);
+                  setError(null);
+                }}
+                onFocus={() => setFocusedField('servings')}
+                onBlur={() => setFocusedField(null)}
+                keyboardType="decimal-pad"
+                placeholder="1"
+                placeholderTextColor={colors.textSecondary}
+                className="flex-1 py-0 text-[15px] font-medium text-[#141822] tabular-nums dark:text-slate-50"
+              />
+              <Text className="text-[13px] font-medium text-[#575F70] dark:text-slate-400">
+                serving
               </Text>
-            </Pressable>
+            </View>
+          </View>
+        </View>
+
+        <View className="gap-2.5">
+          <View className="flex-row items-baseline justify-between">
+            <Text className="text-[23px] font-semibold tracking-tight text-[#141822] dark:text-slate-50">
+              Ingredients
+            </Text>
+            <Text className="text-[12px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
+              {selectedIngredients.length}{' '}
+              {selectedIngredients.length === 1 ? 'food' : 'foods'}
+            </Text>
           </View>
 
-          <StyledInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search saved foods..."
-            leadingIcon={<Search size={16} color={colors.textSecondary} />}
-            className="text-sm font-normal"
-          />
-
-          {availableFoods.length === 0 ? (
-            <Text className="py-3 text-center text-sm text-zinc-500 dark:text-zinc-400">
-              No matching foods yet. Tap + New Food to add one.
-            </Text>
+          {selectedIngredients.length === 0 ? (
+            <View className={`items-center rounded-[18px] px-4 py-5 ${UI_CLASSES.card}`}>
+              <Text className="text-[13px] font-medium text-[#575F70] dark:text-slate-400">
+                No ingredients added yet. Tap Add ingredient below.
+              </Text>
+            </View>
           ) : (
-            <View className="gap-2">
-              {availableFoods.map((food) => {
-                const isSelected = selectedIds.has(food.id);
-                const kcalPer100 = Math.round(
-                  calculateCalories(food.carbs_per_100g, food.protein_per_100g, food.fat_per_100g)
+            <View className={`overflow-hidden rounded-[18px] ${UI_CLASSES.card}`}>
+              {selectedIngredients.map((item, idx) => {
+                const baseGrams =
+                  item.food.default_portion_grams && item.food.default_portion_grams > 0
+                    ? item.food.default_portion_grams
+                    : 100;
+                const portion = calculateMacrosForPortion(
+                  item.food,
+                  baseGrams * item.multiplier
                 );
+
                 return (
-                  <Pressable
-                    key={food.id}
-                    onPress={() => handleAddIngredient(food)}
-                    disabled={isSelected}
-                    className={`flex-row items-center justify-between rounded-xl border px-3 py-2.5 ${
-                      isSelected
-                        ? 'border-emerald-600/30 bg-emerald-500/10 dark:border-emerald-500/30 dark:bg-emerald-500/15'
-                        : 'border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950'
-                    }`}
-                  >
-                    <View className="flex-1 pr-2">
-                      <Text
-                        className="text-sm font-medium text-zinc-900 dark:text-zinc-50"
-                        numberOfLines={1}
+                  <View key={item.food.id}>
+                    {idx > 0 ? (
+                      <View className="h-[1px] bg-[#E8EBF2] dark:bg-[#252D40]" />
+                    ) : null}
+                    <View className="flex-row items-center gap-2.5 px-2.5 py-2.5">
+                      <View
+                        className={`h-8 w-8 items-center justify-center rounded-[12px] ${
+                          idx === 0
+                            ? 'bg-[#F2F4F8] dark:bg-[#1D2333]'
+                            : 'bg-[#EAF0FF] dark:bg-[#2954E8]/20'
+                        }`}
                       >
-                        {food.name}
-                      </Text>
-                      <Text className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-                        {kcalPer100} kcal/100g · C {food.carbs_per_100g}g · P {food.protein_per_100g}
-                        g · F {food.fat_per_100g}g
-                      </Text>
-                    </View>
-                    <View className="flex-row items-center gap-1">
-                      {isSelected ? (
-                        <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                          Added
+                        <FileText size={15} color={colors.primary} />
+                      </View>
+
+                      <View className="flex-1 gap-0.5">
+                        <Text
+                          className="text-[13px] font-semibold text-[#141822] dark:text-slate-50"
+                          numberOfLines={1}
+                        >
+                          {item.food.name}
                         </Text>
-                      ) : (
-                        <Plus size={18} color={colors.emerald} />
-                      )}
+                        <Text className="text-[11px] text-[#575F70] tabular-nums dark:text-slate-400">
+                          {portion.calories} kcal
+                        </Text>
+                      </View>
+
+                      <View className="flex-row items-center gap-1.5">
+                        <Pressable
+                          onPress={() => handleStepMultiplier(item.food.id, -0.5)}
+                          hitSlop={6}
+                          accessibilityLabel={`Decrease ${item.food.name}`}
+                          className="h-8 w-8 items-center justify-center rounded-[12px] bg-[#FCFCFE] active:opacity-75 dark:bg-[#1D2333]"
+                        >
+                          <Minus size={14} color={colors.textPrimary} />
+                        </Pressable>
+
+                        <Text className="min-w-[26px] text-center text-[12px] font-semibold text-[#141822] tabular-nums dark:text-slate-50">
+                          {item.multiplier}×
+                        </Text>
+
+                        <Pressable
+                          onPress={() => handleStepMultiplier(item.food.id, 0.5)}
+                          hitSlop={6}
+                          accessibilityLabel={`Increase ${item.food.name}`}
+                          className="h-8 w-8 items-center justify-center rounded-[12px] bg-[#FCFCFE] active:opacity-75 dark:bg-[#1D2333]"
+                        >
+                          <Plus size={14} color={colors.textPrimary} />
+                        </Pressable>
+                      </View>
                     </View>
-                  </Pressable>
+                  </View>
                 );
               })}
             </View>
           )}
+
+          <Pressable
+            onPress={() => setPickerOpen(true)}
+            className="flex-row items-center justify-center gap-2 rounded-[15px] bg-[#EAF0FF] py-3.5 active:opacity-85 dark:bg-[#2954E8]/20"
+          >
+            <Plus size={17} color={colors.textPrimary} strokeWidth={2.2} />
+            <Text className="text-[14px] font-semibold text-[#141822] dark:text-slate-50">
+              Add ingredient
+            </Text>
+          </Pressable>
         </View>
+
+        <View className="gap-2 rounded-[20px] bg-[#2954E8] p-4 dark:bg-[#4F75FF]">
+          <View className="flex-row items-center justify-between">
+            <Text className="text-[10px] font-bold tracking-[1.35px] text-[#F0F5FF] uppercase">
+              PER SERVING
+            </Text>
+            <Text className="text-[21px] font-semibold tracking-tight text-white tabular-nums">
+              {perServingMacros.calories} kcal
+            </Text>
+          </View>
+
+          <View className="h-[1px] bg-[#87A0FF]" />
+
+          <View className="flex-row justify-between">
+            <View className="gap-0.5">
+              <Text className="text-[11px] font-semibold text-[#EAF0FF]">Carbohydrates</Text>
+              <Text className="text-[15px] font-semibold text-white tabular-nums">
+                {perServingMacros.carbs} g
+              </Text>
+            </View>
+            <View className="gap-0.5">
+              <Text className="text-[11px] font-semibold text-[#BACBFF]">Protein</Text>
+              <Text className="text-[15px] font-semibold text-white tabular-nums">
+                {perServingMacros.protein} g
+              </Text>
+            </View>
+            <View className="gap-0.5">
+              <Text className="text-[11px] font-semibold text-[#B9D9FF]">Fat</Text>
+              <Text className="text-[15px] font-semibold text-white tabular-nums">
+                {perServingMacros.fat} g
+              </Text>
+            </View>
+          </View>
+        </View>
+
+        {error ? (
+          <Text className="text-[13px] font-medium text-rose-600 dark:text-rose-400">{error}</Text>
+        ) : null}
       </FormContainer>
+
+      <View className="border-t border-[#E8EBF2] bg-[#FCFCFE] px-5 py-3 dark:border-[#252D40] dark:bg-[#0B0E17]">
+        <Pressable
+          onPress={handleSave}
+          className="items-center justify-center rounded-[15px] bg-[#2954E8] py-3.5 active:opacity-90 dark:bg-[#4F75FF]"
+        >
+          <Text className="text-[14px] font-semibold text-white">Save recipe</Text>
+        </Pressable>
+      </View>
+
+      <Modal
+        visible={pickerOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setPickerOpen(false)}
+      >
+        <View className="flex-1 justify-end">
+          <Pressable
+            onPress={() => setPickerOpen(false)}
+            className={`absolute inset-0 ${Z_CLASS.backdrop}`}
+            style={[getLayerStyle('backdrop'), { backgroundColor: colors.backdrop }]}
+          />
+
+          <View
+            className={`max-h-[75%] rounded-t-[23px] bg-white px-5 pt-3.5 dark:bg-[#141824] ${Z_CLASS.modal}`}
+            style={[getLayerStyle('modal'), { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
+          >
+            <View className="mb-3 items-center">
+              <View className="h-1 w-8 rounded-full bg-[#C5CDDC] dark:bg-slate-600" />
+            </View>
+
+            <View className="mb-3 flex-row items-center justify-between">
+              <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+                Add ingredient
+              </Text>
+              <Pressable
+                onPress={() => setPickerOpen(false)}
+                className="h-9 w-9 items-center justify-center rounded-[12px] bg-[#F2F4F8] dark:bg-[#1D2333]"
+              >
+                <X size={17} color={colors.textPrimary} />
+              </Pressable>
+            </View>
+
+            <View className="mb-3 flex-row items-center gap-2 rounded-[12px] bg-[#F2F4F8] px-3 py-2.5 dark:bg-[#1D2333]">
+              <Search size={16} color={colors.textSecondary} />
+              <TextInput
+                value={searchQuery}
+                onChangeText={setSearchQuery}
+                placeholder="Search saved foods"
+                placeholderTextColor={colors.textSecondary}
+                className="flex-1 py-0 text-[13px] text-[#141822] dark:text-slate-50"
+              />
+            </View>
+
+            <ScrollView style={{ maxHeight: 300 }} showsVerticalScrollIndicator={false}>
+              {availableFoods.length === 0 ? (
+                <View className="items-center py-6">
+                  <Text className="text-[13px] text-[#575F70] dark:text-slate-400">
+                    No saved foods found.
+                  </Text>
+                  <Pressable
+                    onPress={() => {
+                      setPickerOpen(false);
+                      router.push('/modals/create-food');
+                    }}
+                    className="mt-3 rounded-[12px] bg-[#2954E8] px-4 py-2 dark:bg-[#4F75FF]"
+                  >
+                    <Text className="text-[12px] font-bold text-white">+ New food</Text>
+                  </Pressable>
+                </View>
+              ) : (
+                <View className="gap-1.5">
+                  {availableFoods.map((food) => {
+                    const isAdded = selectedIds.has(food.id);
+                    const baseGrams =
+                      food.default_portion_grams && food.default_portion_grams > 0
+                        ? food.default_portion_grams
+                        : 100;
+                    const kcal = Math.round(
+                      (calculateCalories(
+                        food.carbs_per_100g,
+                        food.protein_per_100g,
+                        food.fat_per_100g
+                      ) *
+                        baseGrams) /
+                        100
+                    );
+
+                    return (
+                      <Pressable
+                        key={food.id}
+                        onPress={() => handleAddIngredient(food)}
+                        disabled={isAdded}
+                        className={`flex-row items-center justify-between rounded-[12px] border px-3 py-2.5 ${
+                          isAdded
+                            ? 'border-[#E8EBF2] bg-[#EAF0FF] dark:border-[#252D40] dark:bg-[#2954E8]/20'
+                            : 'border-[#E8EBF2] bg-white dark:border-[#252D40] dark:bg-[#141824]'
+                        }`}
+                      >
+                        <View className="flex-1 pr-2">
+                          <Text
+                            className="text-[13px] font-semibold text-[#141822] dark:text-slate-50"
+                            numberOfLines={1}
+                          >
+                            {food.name}
+                          </Text>
+                          <Text className="text-[11px] text-[#575F70] tabular-nums dark:text-slate-400">
+                            {kcal} kcal · 1 portion
+                          </Text>
+                        </View>
+                        {isAdded ? (
+                          <Check size={16} color={colors.primary} />
+                        ) : (
+                          <Plus size={17} color={colors.primary} />
+                        )}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              )}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </ScreenWrapper>
   );
 }

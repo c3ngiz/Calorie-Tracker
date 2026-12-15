@@ -79,10 +79,12 @@ export default function AddFoodModal() {
 
   return (
     <ScreenWrapper edges={['top', 'bottom', 'left', 'right']}>
-      <View className="flex-row items-center justify-between border-b border-zinc-200 bg-white px-4 py-3.5 dark:border-zinc-800 dark:bg-zinc-900">
+      <View className="flex-row items-center justify-between border-b border-[#E8EBF2] bg-white px-5 py-3.5 dark:border-[#252D40] dark:bg-[#141824]">
         <View>
-          <Text className="text-lg font-bold text-zinc-900 dark:text-zinc-50">Log Food</Text>
-          <Text className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+          <Text className="text-[18px] font-bold text-[#141822] dark:text-slate-50">
+            Log food (custom grams)
+          </Text>
+          <Text className="text-[12px] text-[#575F70] tabular-nums dark:text-slate-400">
             {targetDate} · {MEAL_LABELS[mealType]}
           </Text>
         </View>
@@ -90,29 +92,27 @@ export default function AddFoodModal() {
           onPress={() => router.back()}
           hitSlop={10}
           accessibilityLabel="Close log food modal"
-          className="h-9 w-9 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800"
+          className="h-9 w-9 items-center justify-center rounded-[12px] bg-[#F2F4F8] dark:bg-[#1D2333]"
         >
           <X size={18} color={colors.textPrimary} />
         </Pressable>
       </View>
 
-      <FormContainer contentClassName="p-4 gap-4">
-        <View className="flex-row gap-1.5 rounded-xl bg-zinc-200/70 p-1 dark:bg-zinc-900">
+      <FormContainer contentClassName="p-5 gap-4">
+        <View className="flex-row gap-1.5">
           {MEAL_TYPES.map((type) => {
             const active = mealType === type;
             return (
               <Pressable
                 key={type}
                 onPress={() => setMealType(type)}
-                className={`flex-1 items-center rounded-lg py-2 ${
-                  active ? 'bg-white dark:bg-zinc-800' : ''
+                className={`flex-1 items-center rounded-[11px] py-2.5 ${
+                  active ? 'bg-[#2954E8] dark:bg-[#4F75FF]' : 'bg-[#F2F4F8] dark:bg-[#1D2333]'
                 }`}
               >
                 <Text
-                  className={`text-xs font-semibold ${
-                    active
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-zinc-600 dark:text-zinc-400'
+                  className={`text-[12px] font-semibold ${
+                    active ? 'text-white' : 'text-[#575F70] dark:text-slate-300'
                   }`}
                 >
                   {MEAL_LABELS[type]}
@@ -123,47 +123,51 @@ export default function AddFoodModal() {
         </View>
 
         {selectedFood ? (
-          <View className="gap-3 rounded-2xl border border-emerald-600 bg-white p-4 dark:border-emerald-500 dark:bg-zinc-900">
+          <View className="gap-3 rounded-[18px] border border-[#2954E8] bg-white p-4 dark:border-[#4F75FF] dark:bg-[#141824]">
             <View className="flex-row items-center justify-between">
               <View className="flex-1 pr-2">
-                <Text className="text-xs font-semibold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
+                <Text className="text-[10px] font-bold tracking-[1.2px] text-[#2954E8] uppercase dark:text-[#6B8CFF]">
                   Selected {selectedFood.is_recipe === 1 ? 'Recipe' : 'Food'}
                 </Text>
-                <Text className="mt-0.5 text-lg font-bold text-zinc-900 dark:text-zinc-50">
+                <Text className="mt-0.5 text-[18px] font-bold text-[#141822] dark:text-slate-50">
                   {selectedFood.name}
                 </Text>
               </View>
-              <Text className="text-2xl font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
+              <Text className="text-[22px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
                 {portionPreview.calories} kcal
               </Text>
             </View>
 
             <View className="flex-row gap-2">
-              <View className="flex-1 rounded-xl bg-zinc-100 px-3 py-2 dark:bg-zinc-800">
-                <Text className="text-xs font-medium text-sky-600 dark:text-sky-400">Carbs</Text>
-                <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                  {portionPreview.carbs}g
+              <View className="flex-1 rounded-[10px] bg-[#F2F4F8] px-3 py-2 dark:bg-[#1D2333]">
+                <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
+                  Carbs
+                </Text>
+                <Text className="mt-0.5 text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
+                  {portionPreview.carbs} g
                 </Text>
               </View>
-              <View className="flex-1 rounded-xl bg-zinc-100 px-3 py-2 dark:bg-zinc-800">
-                <Text className="text-xs font-medium text-violet-600 dark:text-violet-400">
+              <View className="flex-1 rounded-[10px] bg-[#F2F4F8] px-3 py-2 dark:bg-[#1D2333]">
+                <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
                   Protein
                 </Text>
-                <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                  {portionPreview.protein}g
+                <Text className="mt-0.5 text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
+                  {portionPreview.protein} g
                 </Text>
               </View>
-              <View className="flex-1 rounded-xl bg-zinc-100 px-3 py-2 dark:bg-zinc-800">
-                <Text className="text-xs font-medium text-amber-600 dark:text-amber-400">Fat</Text>
-                <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                  {portionPreview.fat}g
+              <View className="flex-1 rounded-[10px] bg-[#F2F4F8] px-3 py-2 dark:bg-[#1D2333]">
+                <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
+                  Fat
+                </Text>
+                <Text className="mt-0.5 text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
+                  {portionPreview.fat} g
                 </Text>
               </View>
             </View>
 
             <View className="flex-row items-center gap-3">
               <View className="flex-1">
-                <Text className="mb-1 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                <Text className="mb-1 text-[12px] font-medium text-[#575F70] dark:text-slate-400">
                   Portion (grams)
                 </Text>
                 <TextInput
@@ -175,50 +179,48 @@ export default function AddFoodModal() {
                   keyboardType="decimal-pad"
                   placeholder="100"
                   placeholderTextColor={colors.textSecondary}
-                  className="rounded-xl border border-emerald-600 bg-zinc-100 px-3.5 py-2.5 text-base font-bold text-zinc-900 tabular-nums dark:border-emerald-500 dark:bg-zinc-800 dark:text-zinc-50"
+                  className="rounded-[12px] border border-[#2954E8] bg-[#F2F4F8] px-3.5 py-2.5 text-[16px] font-bold text-[#141822] tabular-nums dark:border-[#4F75FF] dark:bg-[#1D2333] dark:text-slate-50"
                 />
               </View>
 
               <Pressable
                 onPress={handleLogFood}
-                className="mt-5 rounded-xl bg-emerald-600 px-5 py-3 active:opacity-90 dark:bg-emerald-500"
+                className="mt-5 rounded-[12px] bg-[#2954E8] px-5 py-3 active:opacity-90 dark:bg-[#4F75FF]"
               >
-                <Text className="text-sm font-semibold text-white dark:text-zinc-950">
-                  Add Entry
-                </Text>
+                <Text className="text-[14px] font-bold text-white">Add entry</Text>
               </Pressable>
             </View>
           </View>
         ) : null}
 
         {error ? (
-          <Text className="px-1 text-sm font-medium text-rose-600 dark:text-rose-400">
+          <Text className="px-1 text-[13px] font-medium text-rose-600 dark:text-rose-400">
             {error}
           </Text>
         ) : null}
 
         <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
           <View className="flex-row items-center justify-between">
-            <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              Foods & Recipes
+            <Text className="text-[15px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+              Foods &amp; Recipes
             </Text>
             <View className="flex-row gap-2">
               <Pressable
                 onPress={() => router.push('/modals/create-food')}
-                className="flex-row items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 dark:bg-emerald-500/15"
+                className="flex-row items-center gap-1 rounded-full bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#2954E8]/20"
               >
-                <Plus size={12} color={colors.emerald} />
-                <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                  New Food
+                <Plus size={12} color={colors.primary} />
+                <Text className="text-[11px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
+                  New food
                 </Text>
               </Pressable>
               <Pressable
                 onPress={() => router.push('/modals/create-recipe')}
-                className="flex-row items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 dark:bg-emerald-500/15"
+                className="flex-row items-center gap-1 rounded-full bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#2954E8]/20"
               >
-                <Plus size={12} color={colors.emerald} />
-                <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                  New Recipe
+                <Plus size={12} color={colors.primary} />
+                <Text className="text-[11px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
+                  New recipe
                 </Text>
               </Pressable>
             </View>
@@ -229,11 +231,12 @@ export default function AddFoodModal() {
             onChangeText={setSearchQuery}
             placeholder="Search foods or recipes..."
             leadingIcon={<Search size={16} color={colors.textSecondary} />}
-            className="text-sm font-normal"
+            inputWrapperClassName="bg-[#F2F4F8] dark:bg-[#1D2333]"
+            className="text-[14px] font-normal"
           />
 
           {foods.length === 0 ? (
-            <Text className="py-5 text-center text-sm text-zinc-500 dark:text-zinc-400">
+            <Text className="py-5 text-center text-[13px] text-[#575F70] dark:text-slate-400">
               No foods found. Create a food or recipe using the shortcuts above.
             </Text>
           ) : (
@@ -249,36 +252,43 @@ export default function AddFoodModal() {
                     key={food.id}
                     onPress={() => {
                       setSelectedFood(food);
+                      setGramsText(
+                        String(
+                          food.default_portion_grams && food.default_portion_grams > 0
+                            ? Math.round(food.default_portion_grams)
+                            : 100
+                        )
+                      );
                       setError(null);
                     }}
-                    className={`flex-row items-center justify-between rounded-xl border px-3 py-2.5 ${
+                    className={`flex-row items-center justify-between rounded-[12px] border px-3 py-2.5 ${
                       isSelected
-                        ? 'border-emerald-600 bg-emerald-500/10 dark:border-emerald-500 dark:bg-emerald-500/15'
-                        : 'border-zinc-200 bg-zinc-50 dark:border-zinc-800 dark:bg-zinc-950'
+                        ? 'border-[#2954E8] bg-[#EAF0FF] dark:border-[#4F75FF] dark:bg-[#2954E8]/20'
+                        : 'border-[#E8EBF2] bg-white dark:border-[#252D40] dark:bg-[#141824]'
                     }`}
                   >
                     <View className="flex-1 pr-2">
                       <View className="flex-row items-center gap-2">
                         <Text
-                          className="shrink text-sm font-semibold text-zinc-900 dark:text-zinc-50"
+                          className="shrink text-[13px] font-bold text-[#141822] dark:text-slate-50"
                           numberOfLines={1}
                         >
                           {food.name}
                         </Text>
                         {food.is_recipe === 1 ? (
-                          <View className="rounded-full bg-emerald-500/10 px-2 py-0.5 dark:bg-emerald-500/15">
-                            <Text className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-400">
+                          <View className="rounded-full bg-[#EAF0FF] px-2 py-0.5 dark:bg-[#2954E8]/20">
+                            <Text className="text-[10px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
                               Recipe
                             </Text>
                           </View>
                         ) : null}
                       </View>
-                      <Text className="mt-0.5 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
+                      <Text className="mt-0.5 text-[11px] text-[#575F70] tabular-nums dark:text-slate-400">
                         {kcalPer100} kcal/100g · C {food.carbs_per_100g}g · P{' '}
                         {food.protein_per_100g}g · F {food.fat_per_100g}g
                       </Text>
                     </View>
-                    {isSelected ? <Check size={18} color={colors.emerald} /> : null}
+                    {isSelected ? <Check size={17} color={colors.primary} /> : null}
                   </Pressable>
                 );
               })}

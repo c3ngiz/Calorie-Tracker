@@ -1,17 +1,30 @@
+import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { ChevronDown, ChevronUp, Plus, Search, Trash2 } from 'lucide-react-native';
+import {
+  Bell,
+  ChevronRight,
+  Download,
+  FileText,
+  ShieldCheck,
+  SlidersHorizontal,
+  Target,
+  X,
+} from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, Share, Switch, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { FormContainer } from '@/components/FormContainer';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { StyledInput } from '@/components/StyledInput';
-import { UI_CLASSES, getThemeColors } from '@/constants/theme';
-import { deleteFood, getAllFoods, getRecipeDetails } from '@/db/foodQueries';
-import { getUserGoals, updateUserGoals } from '@/db/progressQueries';
-import type { Food, RecipeIngredientWithFood, ThemePreference } from '@/types/models';
+import { UI_CLASSES, getCardShadowStyle, getThemeColors } from '@/constants/theme';
+import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
+import { exportTrackingSnapshot, getUserGoals, updateUserGoals } from '@/db/progressQueries';
+import type { ThemePreference, UserGoals } from '@/types/models';
 import { calculateCalories, parseNumericInput } from '@/utils/macros';
+
+const DEFAULT_AVATAR = require('../../../assets/images/default-avatar.png');
 
 const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = [
   { value: 'system', label: 'System' },
@@ -19,40 +32,45 @@ const THEME_OPTIONS: ReadonlyArray<{ value: ThemePreference; label: string }> = 
   { value: 'dark', label: 'Dark' },
 ];
 
+type ActiveSheet = 'profile' | 'goals' | 'units' | 'reminders' | null;
+
 export default function MoreScreen() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { colorScheme, setColorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
 
-  const [themePref, setThemePref] = useState<ThemePreference>('system');
+  const [goals, setGoals] = useState<UserGoals | null>(null);
+  const [activeSheet, setActiveSheet] = useState<ActiveSheet>(null);
+
   const [firstNameText, setFirstNameText] = useState('Alex');
   const [lastNameText, setLastNameText] = useState('Morgan');
-  const [profileSaved, setProfileSaved] = useState(false);
+  const [themePref, setThemePref] = useState<ThemePreference>('system');
   const [profileError, setProfileError] = useState<string | null>(null);
 
-  const [calorieText, setCalorieText] = useState('2200');
+  const [calorieText, setCalorieText] = useState('2000');
   const [carbsText, setCarbsText] = useState('250');
   const [proteinText, setProteinText] = useState('160');
   const [fatText, setFatText] = useState('65');
-  const [waterText, setWaterText] = useState('2500');
-  const [targetsSaved, setTargetsSaved] = useState(false);
+  const [waterText, setWaterText] = useState('2000');
   const [targetError, setTargetError] = useState<string | null>(null);
 
-  const [searchQuery, setSearchQuery] = useState('');
-  const [foods, setFoods] = useState<Food[]>([]);
-  const [expandedRecipeId, setExpandedRecipeId] = useState<number | null>(null);
-  const [recipeDetails, setRecipeDetails] = useState<RecipeIngredientWithFood[]>([]);
+  const [mealReminders, setMealReminders] = useState(true);
+  const [weightReminders, setWeightReminders] = useState(true);
 
   const loadGoals = useCallback(() => {
-    const goals = getUserGoals();
-    setThemePref(goals.theme_preference);
-    setFirstNameText(goals.first_name);
-    setLastNameText(goals.last_name);
-    setCalorieText(String(goals.calorie_target));
-    setCarbsText(String(goals.carbs_target));
-    setProteinText(String(goals.protein_target));
-    setFatText(String(goals.fat_target));
-    setWaterText(String(goals.water_target_ml));
+    const loaded = getUserGoals();
+    setGoals(loaded);
+    setFirstNameText(loaded.first_name);
+    setLastNameText(loaded.last_name);
+    setThemePref(loaded.theme_preference);
+    setCalorieText(String(loaded.calorie_target));
+    setCarbsText(String(loaded.carbs_target));
+    setProteinText(String(loaded.protein_target));
+    setFatText(String(loaded.fat_target));
+    setWaterText(String(loaded.water_target_ml));
+    setMealReminders(loaded.meal_reminders_enabled === 1);
+    setWeightReminders(loaded.weight_reminders_enabled === 1);
   }, []);
 
   useFocusEffect(
@@ -61,16 +79,11 @@ export default function MoreScreen() {
     }, [loadGoals])
   );
 
-  useFocusEffect(
-    useCallback(() => {
-      setFoods(getAllFoods(searchQuery));
-    }, [searchQuery])
-  );
-
   const handleSelectTheme = (pref: ThemePreference) => {
     setThemePref(pref);
     setColorScheme(pref);
     updateUserGoals({ theme_preference: pref });
+    loadGoals();
   };
 
   const handleSaveProfile = () => {
@@ -80,17 +93,13 @@ export default function MoreScreen() {
       setProfileError('Enter both first and last name.');
       return;
     }
-
     setProfileError(null);
-    updateUserGoals({
-      first_name: first,
-      last_name: last,
-    });
-    setProfileSaved(true);
-    setTimeout(() => setProfileSaved(false), 1800);
+    updateUserGoals({ first_name: first, last_name: last });
+    loadGoals();
+    setActiveSheet(null);
   };
 
-  const handleSaveTargets = () => {
+  const handleSaveGoals = () => {
     const cal = parseNumericInput(calorieText);
     const carbs = parseNumericInput(carbsText);
     const protein = parseNumericInput(proteinText);
@@ -109,7 +118,7 @@ export default function MoreScreen() {
       fat < 0 ||
       water <= 0
     ) {
-      setTargetError('Enter valid positive numbers for daily targets.');
+      setTargetError('Enter valid positive numbers for daily goals.');
       return;
     }
 
@@ -121,48 +130,30 @@ export default function MoreScreen() {
       fat_target: Math.round(fat),
       water_target_ml: Math.round(water),
     });
-    setTargetsSaved(true);
-    setTimeout(() => setTargetsSaved(false), 1800);
+    loadGoals();
+    setActiveSheet(null);
   };
 
-  const handleToggleRecipeDetails = (food: Food) => {
-    if (food.is_recipe !== 1) {
-      return;
-    }
-    if (expandedRecipeId === food.id) {
-      setExpandedRecipeId(null);
-      setRecipeDetails([]);
-      return;
-    }
-    setExpandedRecipeId(food.id);
-    setRecipeDetails(getRecipeDetails(food.id));
+  const handleToggleMealReminders = (value: boolean) => {
+    setMealReminders(value);
+    updateUserGoals({ meal_reminders_enabled: value ? 1 : 0 });
   };
 
-  const handleDeleteFood = (food: Food) => {
-    const kind = food.is_recipe === 1 ? 'recipe' : 'food';
-    Alert.alert(
-      `Delete ${food.name}?`,
-      `This will also remove diary entries using this ${kind}.`,
-      [
-        { text: 'Cancel', style: 'cancel' },
-        {
-          text: 'Delete',
-          style: 'destructive',
-          onPress: () => {
-            const result = deleteFood(food.id);
-            if (!result.deleted) {
-              Alert.alert('Cannot Delete', result.reason ?? 'Item is currently in use.');
-              return;
-            }
-            if (expandedRecipeId === food.id) {
-              setExpandedRecipeId(null);
-              setRecipeDetails([]);
-            }
-            setFoods(getAllFoods(searchQuery));
-          },
-        },
-      ]
-    );
+  const handleToggleWeightReminders = (value: boolean) => {
+    setWeightReminders(value);
+    updateUserGoals({ weight_reminders_enabled: value ? 1 : 0 });
+  };
+
+  const handleExportData = async () => {
+    try {
+      const payload = exportTrackingSnapshot();
+      await Share.share({
+        title: 'Calorie Tracker Export',
+        message: payload,
+      });
+    } catch {
+      Alert.alert('Export unavailable', 'Could not open the system share sheet on this device.');
+    }
   };
 
   const macroCaloriesEstimate = Math.round(
@@ -173,315 +164,521 @@ export default function MoreScreen() {
     )
   );
 
+  const firstName = goals?.first_name ?? 'Alex';
+  const lastName = goals?.last_name ?? 'Morgan';
+
   return (
     <ScreenWrapper>
-      <FormContainer contentClassName="px-4 pt-4 pb-10 gap-4">
-        <View className="pt-1">
-          <Text className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-            More
-          </Text>
-          <Text className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-            Profile, appearance, targets, and food library
-          </Text>
-        </View>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ flexGrow: 1 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="flex-1 justify-between gap-4 px-5 pt-3 pb-4">
+          <View className="gap-3.5">
+            <View className="gap-1">
+              <Text className="text-[35px] leading-[40px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+                More
+              </Text>
+              <Text className="text-[14px] font-medium text-[#575F70] dark:text-slate-400">
+                Manage your library and tracking preferences.
+              </Text>
+            </View>
 
-        <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
-          <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Profile
-          </Text>
-
-          <View className="flex-row gap-3">
-            <StyledInput
-              label="First Name"
-              value={firstNameText}
-              onChangeText={(text) => {
-                setFirstNameText(text);
+            <Pressable
+              onPress={() => {
                 setProfileError(null);
+                setActiveSheet('profile');
               }}
-              placeholder="Alex"
-              containerClassName="flex-1"
-            />
-            <StyledInput
-              label="Last Name"
-              value={lastNameText}
-              onChangeText={(text) => {
-                setLastNameText(text);
-                setProfileError(null);
-              }}
-              placeholder="Morgan"
-              containerClassName="flex-1"
-            />
-          </View>
-
-          {profileError ? (
-            <Text className="text-xs font-medium text-rose-600 dark:text-rose-400">
-              {profileError}
-            </Text>
-          ) : null}
-
-          <Pressable
-            onPress={handleSaveProfile}
-            className="items-center rounded-xl bg-zinc-900 py-2.5 active:opacity-90 dark:bg-zinc-100"
-          >
-            <Text className="text-sm font-semibold text-white dark:text-zinc-950">
-              {profileSaved ? 'Profile Saved' : 'Save Profile'}
-            </Text>
-          </Pressable>
-        </View>
-
-        <View className={`p-4 ${UI_CLASSES.card}`}>
-          <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Appearance
-          </Text>
-          <View className="mt-3 flex-row rounded-xl bg-zinc-100 p-1 dark:bg-zinc-800">
-            {THEME_OPTIONS.map((option) => {
-              const active = themePref === option.value;
-              return (
-                <Pressable
-                  key={option.value}
-                  onPress={() => handleSelectTheme(option.value)}
-                  className={`flex-1 items-center rounded-lg py-2 ${
-                    active ? 'bg-white dark:bg-zinc-900' : ''
-                  }`}
+              style={getCardShadowStyle(colorScheme)}
+              className={`flex-row items-center gap-3 rounded-[17px] p-3 active:opacity-85 ${UI_CLASSES.card}`}
+            >
+              <Image
+                source={goals?.avatar_uri ? { uri: goals.avatar_uri } : DEFAULT_AVATAR}
+                className="h-11 w-11 rounded-full bg-[#EAF0FF]"
+                contentFit="cover"
+              />
+              <View className="flex-1 gap-0.5">
+                <Text
+                  className="text-[16px] font-bold text-[#141822] dark:text-slate-50"
+                  numberOfLines={1}
                 >
-                  <Text
-                    className={`text-sm font-semibold ${
-                      active
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-zinc-500 dark:text-zinc-400'
-                    }`}
-                  >
-                    {option.label}
+                  {firstName} {lastName}
+                </Text>
+                <Text className="text-[12px] font-medium text-[#575F70] dark:text-slate-400">
+                  On-device profile
+                </Text>
+              </View>
+              <ShieldCheck size={20} color={colors.primary} />
+            </Pressable>
+          </View>
+
+          <View className="gap-2.5">
+            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+              Tracking
+            </Text>
+
+            <View
+              style={getCardShadowStyle(colorScheme)}
+              className={`overflow-hidden rounded-[16px] ${UI_CLASSES.card}`}
+            >
+              <Pressable
+                onPress={() => router.push('/(tabs)/food-library')}
+                className="flex-row items-center gap-2.5 px-3 py-3 active:bg-[#F2F4F8] dark:active:bg-[#1D2333]"
+              >
+                <View className="h-[34px] w-[34px] items-center justify-center rounded-[13px] bg-[#EAF0FF] dark:bg-[#2954E8]/20">
+                  <FileText size={17} color={colors.primary} />
+                </View>
+                <View className="flex-1 gap-0.5">
+                  <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+                    Food &amp; recipes
                   </Text>
-                </Pressable>
-              );
-            })}
-          </View>
-        </View>
-
-        <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
-          <View className="flex-row items-center justify-between">
-            <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              Daily Targets
-            </Text>
-            <Text className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-              Macros sum: {macroCaloriesEstimate} kcal
-            </Text>
-          </View>
-
-          <View className="flex-row gap-3">
-            <StyledInput
-              label="Calories (kcal)"
-              value={calorieText}
-              onChangeText={(text) => {
-                setCalorieText(text);
-                setTargetError(null);
-              }}
-              keyboardType="number-pad"
-              tabular
-              containerClassName="flex-1"
-            />
-            <StyledInput
-              label="Carbs (g)"
-              labelClassName="text-sky-600 dark:text-sky-400"
-              value={carbsText}
-              onChangeText={(text) => {
-                setCarbsText(text);
-                setTargetError(null);
-              }}
-              keyboardType="number-pad"
-              tabular
-              containerClassName="flex-1"
-            />
-          </View>
-
-          <View className="flex-row gap-3">
-            <StyledInput
-              label="Protein (g)"
-              labelClassName="text-violet-600 dark:text-violet-400"
-              value={proteinText}
-              onChangeText={(text) => {
-                setProteinText(text);
-                setTargetError(null);
-              }}
-              keyboardType="number-pad"
-              tabular
-              containerClassName="flex-1"
-            />
-            <StyledInput
-              label="Fat (g)"
-              labelClassName="text-amber-600 dark:text-amber-400"
-              value={fatText}
-              onChangeText={(text) => {
-                setFatText(text);
-                setTargetError(null);
-              }}
-              keyboardType="number-pad"
-              tabular
-              containerClassName="flex-1"
-            />
-          </View>
-
-          <StyledInput
-            label="Water Target (ml)"
-            labelClassName="text-blue-800 dark:text-blue-400"
-            value={waterText}
-            onChangeText={(text) => {
-              setWaterText(text);
-              setTargetError(null);
-            }}
-            keyboardType="number-pad"
-            suffix="ml"
-            tabular
-          />
-
-          {targetError ? (
-            <Text className="text-xs font-medium text-rose-600 dark:text-rose-400">
-              {targetError}
-            </Text>
-          ) : null}
-
-          <Pressable
-            onPress={handleSaveTargets}
-            className="items-center rounded-xl bg-emerald-600 py-3 active:opacity-90 dark:bg-emerald-500"
-          >
-            <Text className="text-sm font-semibold text-white dark:text-zinc-950">
-              {targetsSaved ? 'Targets Saved' : 'Save Targets'}
-            </Text>
-          </Pressable>
-        </View>
-
-        <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
-          <View className="flex-row items-center justify-between">
-            <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              Food & Recipe Library
-            </Text>
-            <View className="flex-row gap-2">
-              <Pressable
-                onPress={() => router.push('/modals/create-food')}
-                className="flex-row items-center gap-1 rounded-full bg-emerald-500/10 px-3 py-1.5 dark:bg-emerald-500/15"
-              >
-                <Plus size={14} color={colors.emerald} />
-                <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                  Food
-                </Text>
+                  <Text className="text-[11px] font-medium text-[#575F70] dark:text-slate-400">
+                    Manage your reusable foods and recipes
+                  </Text>
+                </View>
+                <ChevronRight size={15} color={colors.textSecondary} />
               </Pressable>
+
+              <View className="h-[1px] bg-[#E8EBF2] dark:bg-[#252D40]" />
+
               <Pressable
-                onPress={() => router.push('/modals/create-recipe')}
-                className="flex-row items-center gap-1 rounded-full bg-emerald-500/10 px-3 py-1.5 dark:bg-emerald-500/15"
+                onPress={() => {
+                  setTargetError(null);
+                  setActiveSheet('goals');
+                }}
+                className="flex-row items-center gap-2.5 px-3 py-3 active:bg-[#F2F4F8] dark:active:bg-[#1D2333]"
               >
-                <Plus size={14} color={colors.emerald} />
-                <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                  Recipe
-                </Text>
+                <View className="h-[34px] w-[34px] items-center justify-center rounded-[13px] bg-[#EAF0FF] dark:bg-[#2954E8]/20">
+                  <Target size={17} color={colors.primary} />
+                </View>
+                <View className="flex-1 gap-0.5">
+                  <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+                    Daily goals
+                  </Text>
+                  <Text className="text-[11px] font-medium text-[#575F70] dark:text-slate-400">
+                    Calories, macros and water
+                  </Text>
+                </View>
+                <ChevronRight size={15} color={colors.textSecondary} />
+              </Pressable>
+
+              <View className="h-[1px] bg-[#E8EBF2] dark:bg-[#252D40]" />
+
+              <Pressable
+                onPress={() => setActiveSheet('units')}
+                className="flex-row items-center gap-2.5 px-3 py-3 active:bg-[#F2F4F8] dark:active:bg-[#1D2333]"
+              >
+                <View className="h-[34px] w-[34px] items-center justify-center rounded-[13px] bg-[#EAF0FF] dark:bg-[#2954E8]/20">
+                  <SlidersHorizontal size={17} color={colors.primary} />
+                </View>
+                <View className="flex-1 gap-0.5">
+                  <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+                    Units
+                  </Text>
+                  <Text className="text-[11px] font-medium text-[#575F70] dark:text-slate-400">
+                    Kilograms and milliliters
+                  </Text>
+                </View>
+                <ChevronRight size={15} color={colors.textSecondary} />
               </Pressable>
             </View>
           </View>
 
-          <StyledInput
-            value={searchQuery}
-            onChangeText={setSearchQuery}
-            placeholder="Search foods and recipes..."
-            leadingIcon={<Search size={16} color={colors.textSecondary} />}
-            className="text-sm font-normal"
+          <View className="gap-2.5">
+            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+              App
+            </Text>
+
+            <View
+              style={getCardShadowStyle(colorScheme)}
+              className={`overflow-hidden rounded-[16px] ${UI_CLASSES.card}`}
+            >
+              <Pressable
+                onPress={() => setActiveSheet('reminders')}
+                className="flex-row items-center gap-2.5 px-3 py-3 active:bg-[#F2F4F8] dark:active:bg-[#1D2333]"
+              >
+                <View className="h-[34px] w-[34px] items-center justify-center rounded-[13px] bg-[#EAF0FF] dark:bg-[#2954E8]/20">
+                  <Bell size={17} color={colors.primary} />
+                </View>
+                <View className="flex-1 gap-0.5">
+                  <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+                    Reminders
+                  </Text>
+                  <Text className="text-[11px] font-medium text-[#575F70] dark:text-slate-400">
+                    Meal logging and weigh-ins
+                  </Text>
+                </View>
+                <ChevronRight size={15} color={colors.textSecondary} />
+              </Pressable>
+
+              <View className="h-[1px] bg-[#E8EBF2] dark:bg-[#252D40]" />
+
+              <Pressable
+                onPress={handleExportData}
+                className="flex-row items-center gap-2.5 px-3 py-3 active:bg-[#F2F4F8] dark:active:bg-[#1D2333]"
+              >
+                <View className="h-[34px] w-[34px] items-center justify-center rounded-[13px] bg-[#EAF0FF] dark:bg-[#2954E8]/20">
+                  <Download size={17} color={colors.primary} />
+                </View>
+                <View className="flex-1 gap-0.5">
+                  <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+                    Export data
+                  </Text>
+                  <Text className="text-[11px] font-medium text-[#575F70] dark:text-slate-400">
+                    Save a copy of your tracking history
+                  </Text>
+                </View>
+                <ChevronRight size={15} color={colors.textSecondary} />
+              </Pressable>
+            </View>
+          </View>
+
+          <View className="flex-row items-center gap-2.5 rounded-[16px] bg-[#EAF0FF] p-3 dark:bg-[#2954E8]/20">
+            <View className="h-[34px] w-[34px] items-center justify-center rounded-[13px] bg-white dark:bg-[#141824]">
+              <ShieldCheck size={18} color={colors.primary} />
+            </View>
+            <View className="flex-1 gap-0.5">
+              <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+                Your data stays on this device
+              </Text>
+              <Text className="text-[11px] font-medium text-[#575F70] dark:text-slate-300">
+                No account or connection required.
+              </Text>
+            </View>
+          </View>
+        </View>
+      </ScrollView>
+
+      <Modal
+        visible={activeSheet !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setActiveSheet(null)}
+      >
+        <View className="flex-1 justify-end">
+          <Pressable
+            onPress={() => setActiveSheet(null)}
+            className={`absolute inset-0 ${Z_CLASS.backdrop}`}
+            style={[getLayerStyle('backdrop'), { backgroundColor: colors.backdrop }]}
           />
 
-          {foods.length === 0 ? (
-            <Text className="py-4 text-center text-sm text-zinc-500 dark:text-zinc-400">
-              {searchQuery.trim()
-                ? 'No matching foods or recipes.'
-                : 'Your library is empty. Create a food or recipe to get started.'}
-            </Text>
-          ) : (
-            <View className="gap-2">
-              {foods.map((food) => {
-                const isRecipe = food.is_recipe === 1;
-                const isExpanded = expandedRecipeId === food.id;
-                const kcalPer100 = Math.round(
-                  calculateCalories(food.carbs_per_100g, food.protein_per_100g, food.fat_per_100g)
-                );
+          <View
+            className={`max-h-[85%] rounded-t-[23px] bg-white px-5 pt-3.5 dark:bg-[#141824] ${Z_CLASS.modal}`}
+            style={[getLayerStyle('modal'), { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
+          >
+            <View className="mb-3 items-center">
+              <View className="h-1 w-8 rounded-full bg-[#C5CDDC] dark:bg-slate-600" />
+            </View>
 
-                return (
-                  <View
-                    key={food.id}
-                    className="rounded-xl border border-zinc-200 bg-zinc-50 px-3 py-2.5 dark:border-zinc-800 dark:bg-zinc-950"
+            {activeSheet === 'profile' ? (
+              <View className="gap-3.5">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+                    On-device profile
+                  </Text>
+                  <Pressable
+                    onPress={() => setActiveSheet(null)}
+                    className="h-9 w-9 items-center justify-center rounded-[12px] bg-[#F2F4F8] dark:bg-[#1D2333]"
                   >
-                    <View className="flex-row items-center justify-between gap-2">
-                      <Pressable
-                        onPress={() => handleToggleRecipeDetails(food)}
-                        className="flex-1"
-                        disabled={!isRecipe}
-                      >
-                        <View className="flex-row items-center gap-2">
+                    <X size={17} color={colors.textPrimary} />
+                  </Pressable>
+                </View>
+
+                <View className="flex-row gap-2.5">
+                  <StyledInput
+                    label="First name"
+                    value={firstNameText}
+                    onChangeText={(t) => {
+                      setFirstNameText(t);
+                      setProfileError(null);
+                    }}
+                    placeholder="Alex"
+                    containerClassName="flex-1"
+                    inputWrapperClassName="bg-[#F2F4F8] dark:bg-[#1D2333]"
+                  />
+                  <StyledInput
+                    label="Last name"
+                    value={lastNameText}
+                    onChangeText={(t) => {
+                      setLastNameText(t);
+                      setProfileError(null);
+                    }}
+                    placeholder="Morgan"
+                    containerClassName="flex-1"
+                    inputWrapperClassName="bg-[#F2F4F8] dark:bg-[#1D2333]"
+                  />
+                </View>
+
+                <View className="gap-1.5">
+                  <Text className="text-[13px] font-semibold text-[#141822] dark:text-slate-100">
+                    Appearance
+                  </Text>
+                  <View className="flex-row gap-1.5 rounded-[12px] bg-[#F2F4F8] p-1 dark:bg-[#1D2333]">
+                    {THEME_OPTIONS.map((option) => {
+                      const active = themePref === option.value;
+                      return (
+                        <Pressable
+                          key={option.value}
+                          onPress={() => handleSelectTheme(option.value)}
+                          className={`flex-1 items-center rounded-[10px] py-2 ${
+                            active ? 'bg-[#2954E8] dark:bg-[#4F75FF]' : ''
+                          }`}
+                        >
                           <Text
-                            className="shrink text-sm font-semibold text-zinc-900 dark:text-zinc-50"
-                            numberOfLines={1}
-                          >
-                            {food.name}
-                          </Text>
-                          <View
-                            className={`rounded-full px-2 py-0.5 ${
-                              isRecipe
-                                ? 'bg-emerald-500/10 dark:bg-emerald-500/15'
-                                : 'bg-zinc-200 dark:bg-zinc-800'
+                            className={`text-[12px] font-semibold ${
+                              active ? 'text-white' : 'text-[#575F70] dark:text-slate-300'
                             }`}
                           >
-                            <Text
-                              className={`text-[11px] font-semibold ${
-                                isRecipe
-                                  ? 'text-emerald-700 dark:text-emerald-400'
-                                  : 'text-zinc-600 dark:text-zinc-400'
-                              }`}
-                            >
-                              {isRecipe ? 'Recipe' : 'Food'}
-                            </Text>
-                          </View>
-                          {isRecipe ? (
-                            isExpanded ? (
-                              <ChevronUp size={14} color={colors.textSecondary} />
-                            ) : (
-                              <ChevronDown size={14} color={colors.textSecondary} />
-                            )
-                          ) : null}
-                        </View>
-                        <Text className="mt-1 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-                          {kcalPer100} kcal/100g · C {food.carbs_per_100g}g · P{' '}
-                          {food.protein_per_100g}g · F {food.fat_per_100g}g
-                        </Text>
-                      </Pressable>
-
-                      <Pressable
-                        onPress={() => handleDeleteFood(food)}
-                        hitSlop={10}
-                        accessibilityLabel={`Delete ${food.name}`}
-                        className="p-1.5"
-                      >
-                        <Trash2 size={16} color={colors.danger} />
-                      </Pressable>
-                    </View>
-
-                    {isRecipe && isExpanded ? (
-                      <View className="mt-2.5 border-t border-zinc-200 pt-2 dark:border-zinc-800">
-                        <Text className="mb-1 text-[11px] font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                          Ingredients
-                        </Text>
-                        {recipeDetails.map((ing) => (
-                          <Text
-                            key={ing.id}
-                            className="text-xs text-zinc-600 tabular-nums dark:text-zinc-400"
-                          >
-                            • {ing.ingredient_name}: {ing.grams}g
+                            {option.label}
                           </Text>
-                        ))}
-                      </View>
-                    ) : null}
+                        </Pressable>
+                      );
+                    })}
                   </View>
-                );
-              })}
-            </View>
-          )}
+                </View>
+
+                {profileError ? (
+                  <Text className="text-[12px] font-medium text-rose-600 dark:text-rose-400">
+                    {profileError}
+                  </Text>
+                ) : null}
+
+                <Pressable
+                  onPress={handleSaveProfile}
+                  className="h-[48px] items-center justify-center rounded-[14px] bg-[#2954E8] active:opacity-90 dark:bg-[#4F75FF]"
+                >
+                  <Text className="text-[14px] font-bold text-white">Save profile</Text>
+                </Pressable>
+              </View>
+            ) : null}
+
+            {activeSheet === 'goals' ? (
+              <FormContainer contentClassName="gap-3 pb-2">
+                <View className="flex-row items-center justify-between">
+                  <View>
+                    <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+                      Daily goals
+                    </Text>
+                    <Text className="text-[12px] font-medium text-[#575F70] tabular-nums dark:text-slate-400">
+                      Macros sum: {macroCaloriesEstimate} kcal
+                    </Text>
+                  </View>
+                  <Pressable
+                    onPress={() => setActiveSheet(null)}
+                    className="h-9 w-9 items-center justify-center rounded-[12px] bg-[#F2F4F8] dark:bg-[#1D2333]"
+                  >
+                    <X size={17} color={colors.textPrimary} />
+                  </Pressable>
+                </View>
+
+                <View className="flex-row gap-2.5">
+                  <StyledInput
+                    label="Calories (kcal)"
+                    value={calorieText}
+                    onChangeText={(t) => {
+                      setCalorieText(t);
+                      setTargetError(null);
+                    }}
+                    keyboardType="number-pad"
+                    tabular
+                    containerClassName="flex-1"
+                    inputWrapperClassName="bg-[#F2F4F8] dark:bg-[#1D2333]"
+                  />
+                  <StyledInput
+                    label="Carbohydrates (g)"
+                    value={carbsText}
+                    onChangeText={(t) => {
+                      setCarbsText(t);
+                      setTargetError(null);
+                    }}
+                    keyboardType="number-pad"
+                    tabular
+                    containerClassName="flex-1"
+                    inputWrapperClassName="bg-[#F2F4F8] dark:bg-[#1D2333]"
+                  />
+                </View>
+
+                <View className="flex-row gap-2.5">
+                  <StyledInput
+                    label="Protein (g)"
+                    value={proteinText}
+                    onChangeText={(t) => {
+                      setProteinText(t);
+                      setTargetError(null);
+                    }}
+                    keyboardType="number-pad"
+                    tabular
+                    containerClassName="flex-1"
+                    inputWrapperClassName="bg-[#F2F4F8] dark:bg-[#1D2333]"
+                  />
+                  <StyledInput
+                    label="Fat (g)"
+                    value={fatText}
+                    onChangeText={(t) => {
+                      setFatText(t);
+                      setTargetError(null);
+                    }}
+                    keyboardType="number-pad"
+                    tabular
+                    containerClassName="flex-1"
+                    inputWrapperClassName="bg-[#F2F4F8] dark:bg-[#1D2333]"
+                  />
+                </View>
+
+                <StyledInput
+                  label="Water target"
+                  value={waterText}
+                  onChangeText={(t) => {
+                    setWaterText(t);
+                    setTargetError(null);
+                  }}
+                  keyboardType="number-pad"
+                  suffix="ml"
+                  tabular
+                  inputWrapperClassName="bg-[#F2F4F8] dark:bg-[#1D2333]"
+                />
+
+                {targetError ? (
+                  <Text className="text-[12px] font-medium text-rose-600 dark:text-rose-400">
+                    {targetError}
+                  </Text>
+                ) : null}
+
+                <Pressable
+                  onPress={handleSaveGoals}
+                  className="mt-1 h-[48px] items-center justify-center rounded-[14px] bg-[#2954E8] active:opacity-90 dark:bg-[#4F75FF]"
+                >
+                  <Text className="text-[14px] font-bold text-white">Save goals</Text>
+                </Pressable>
+              </FormContainer>
+            ) : null}
+
+            {activeSheet === 'units' ? (
+              <View className="gap-3.5">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+                    Units &amp; appearance
+                  </Text>
+                  <Pressable
+                    onPress={() => setActiveSheet(null)}
+                    className="h-9 w-9 items-center justify-center rounded-[12px] bg-[#F2F4F8] dark:bg-[#1D2333]"
+                  >
+                    <X size={17} color={colors.textPrimary} />
+                  </Pressable>
+                </View>
+
+                <View className="gap-2 rounded-[14px] bg-[#F2F4F8] p-3.5 dark:bg-[#1D2333]">
+                  <View className="flex-row justify-between">
+                    <Text className="text-[13px] font-medium text-[#575F70] dark:text-slate-400">
+                      Energy
+                    </Text>
+                    <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+                      Kilocalories (kcal)
+                    </Text>
+                  </View>
+                  <View className="flex-row justify-between">
+                    <Text className="text-[13px] font-medium text-[#575F70] dark:text-slate-400">
+                      Body weight
+                    </Text>
+                    <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+                      Kilograms (kg)
+                    </Text>
+                  </View>
+                  <View className="flex-row justify-between">
+                    <Text className="text-[13px] font-medium text-[#575F70] dark:text-slate-400">
+                      Water &amp; food
+                    </Text>
+                    <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+                      Milliliters (ml) · Grams (g)
+                    </Text>
+                  </View>
+                </View>
+
+                <View className="gap-1.5">
+                  <Text className="text-[13px] font-semibold text-[#141822] dark:text-slate-100">
+                    Color theme
+                  </Text>
+                  <View className="flex-row gap-1.5 rounded-[12px] bg-[#F2F4F8] p-1 dark:bg-[#1D2333]">
+                    {THEME_OPTIONS.map((option) => {
+                      const active = themePref === option.value;
+                      return (
+                        <Pressable
+                          key={option.value}
+                          onPress={() => handleSelectTheme(option.value)}
+                          className={`flex-1 items-center rounded-[10px] py-2 ${
+                            active ? 'bg-[#2954E8] dark:bg-[#4F75FF]' : ''
+                          }`}
+                        >
+                          <Text
+                            className={`text-[12px] font-semibold ${
+                              active ? 'text-white' : 'text-[#575F70] dark:text-slate-300'
+                            }`}
+                          >
+                            {option.label}
+                          </Text>
+                        </Pressable>
+                      );
+                    })}
+                  </View>
+                </View>
+              </View>
+            ) : null}
+
+            {activeSheet === 'reminders' ? (
+              <View className="gap-3.5">
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+                    Reminders
+                  </Text>
+                  <Pressable
+                    onPress={() => setActiveSheet(null)}
+                    className="h-9 w-9 items-center justify-center rounded-[12px] bg-[#F2F4F8] dark:bg-[#1D2333]"
+                  >
+                    <X size={17} color={colors.textPrimary} />
+                  </Pressable>
+                </View>
+
+                <View className="gap-2.5">
+                  <View className="flex-row items-center justify-between rounded-[14px] bg-[#F2F4F8] px-3.5 py-3 dark:bg-[#1D2333]">
+                    <View className="flex-1 pr-3">
+                      <Text className="text-[14px] font-bold text-[#141822] dark:text-slate-50">
+                        Meal logging check-ins
+                      </Text>
+                      <Text className="text-[12px] text-[#575F70] dark:text-slate-400">
+                        Show daily streak &amp; meal reminders in Notifications
+                      </Text>
+                    </View>
+                    <Switch
+                      value={mealReminders}
+                      onValueChange={handleToggleMealReminders}
+                      trackColor={{ false: '#CBD5E1', true: colors.primary }}
+                      thumbColor="#FFFFFF"
+                    />
+                  </View>
+
+                  <View className="flex-row items-center justify-between rounded-[14px] bg-[#F2F4F8] px-3.5 py-3 dark:bg-[#1D2333]">
+                    <View className="flex-1 pr-3">
+                      <Text className="text-[14px] font-bold text-[#141822] dark:text-slate-50">
+                        Weight check-in prompts
+                      </Text>
+                      <Text className="text-[12px] text-[#575F70] dark:text-slate-400">
+                        Remind you when today&apos;s weigh-in is missing
+                      </Text>
+                    </View>
+                    <Switch
+                      value={weightReminders}
+                      onValueChange={handleToggleWeightReminders}
+                      trackColor={{ false: '#CBD5E1', true: colors.primary }}
+                      thumbColor="#FFFFFF"
+                    />
+                  </View>
+                </View>
+              </View>
+            ) : null}
+          </View>
         </View>
-      </FormContainer>
+      </Modal>
     </ScreenWrapper>
   );
 }
