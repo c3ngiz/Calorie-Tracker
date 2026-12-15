@@ -3,15 +3,42 @@ import '../global.css';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useColorScheme } from 'nativewind';
-import React from 'react';
+import React, { useEffect, useState } from 'react';
+import { ActivityIndicator, Platform, View } from 'react-native';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { THEME_COLORS } from '@/constants/theme';
+import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
+import { initDatabase } from '@/db/database';
+import { getUserGoals } from '@/db/progressQueries';
 
 export default function RootLayout() {
-  const { colorScheme } = useColorScheme();
+  const { colorScheme, setColorScheme } = useColorScheme();
   const isDark = colorScheme === 'dark';
+
+  const [dbReady, setDbReady] = useState(() => {
+    if (Platform.OS === 'web' && typeof window === 'undefined') {
+      return false;
+    }
+    initDatabase();
+    return true;
+  });
+
+  useEffect(() => {
+    if (!dbReady) {
+      initDatabase();
+      setDbReady(true);
+    }
+  }, [dbReady]);
+
+  useEffect(() => {
+    if (!dbReady) {
+      return;
+    }
+    const goals = getUserGoals();
+    setColorScheme(goals.theme_preference);
+  }, [dbReady, setColorScheme]);
 
   const navigationTheme = isDark
     ? {
@@ -42,9 +69,18 @@ export default function RootLayout() {
       <KeyboardProvider>
         <ThemeProvider value={navigationTheme}>
           <StatusBar style={isDark ? 'light' : 'dark'} />
-          <Stack screenOptions={{ headerShown: false }}>
-            <Stack.Screen name="(tabs)" />
-          </Stack>
+          {!dbReady ? (
+            <View
+              className={`flex-1 items-center justify-center bg-zinc-50 dark:bg-zinc-950 ${Z_CLASS.system}`}
+              style={getLayerStyle('system')}
+            >
+              <ActivityIndicator size="large" color={THEME_COLORS.light.emerald} />
+            </View>
+          ) : (
+            <Stack screenOptions={{ headerShown: false }}>
+              <Stack.Screen name="(tabs)" />
+            </Stack>
+          )}
         </ThemeProvider>
       </KeyboardProvider>
     </SafeAreaProvider>

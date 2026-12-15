@@ -1,0 +1,89 @@
+import * as SQLite from 'expo-sqlite';
+
+const DB_NAME = 'calorie_tracker.db';
+
+let dbInstance: SQLite.SQLiteDatabase | null = null;
+let isInitialized = false;
+
+/**
+ * Returns the singleton synchronous SQLite database connection.
+ */
+export function getDatabase(): SQLite.SQLiteDatabase {
+  if (!dbInstance) {
+    dbInstance = SQLite.openDatabaseSync(DB_NAME);
+  }
+  return dbInstance;
+}
+
+/**
+ * Initializes the SQLite schema, enables foreign key enforcement, and seeds default user goals.
+ * Safe to call repeatedly.
+ */
+export function initDatabase(): void {
+  const db = getDatabase();
+  db.execSync('PRAGMA foreign_keys = ON;');
+
+  if (isInitialized) {
+    return;
+  }
+
+  db.execSync(`
+    CREATE TABLE IF NOT EXISTS foods (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      name TEXT NOT NULL,
+      carbs_per_100g REAL NOT NULL,
+      protein_per_100g REAL NOT NULL,
+      fat_per_100g REAL NOT NULL,
+      is_recipe INTEGER NOT NULL DEFAULT 0,
+      created_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS recipe_ingredients (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      recipe_food_id INTEGER NOT NULL,
+      ingredient_food_id INTEGER NOT NULL,
+      grams REAL NOT NULL,
+      FOREIGN KEY (recipe_food_id) REFERENCES foods(id) ON DELETE CASCADE,
+      FOREIGN KEY (ingredient_food_id) REFERENCES foods(id) ON DELETE RESTRICT
+    );
+
+    CREATE TABLE IF NOT EXISTS diary_entries (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      date TEXT NOT NULL,
+      meal_type TEXT NOT NULL CHECK (meal_type IN ('breakfast', 'lunch', 'evening', 'snacks')),
+      food_id INTEGER NOT NULL,
+      grams REAL NOT NULL,
+      created_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (food_id) REFERENCES foods(id) ON DELETE CASCADE
+    );
+
+    CREATE TABLE IF NOT EXISTS weight_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      date TEXT NOT NULL UNIQUE,
+      weight_kg REAL NOT NULL
+    );
+
+    CREATE TABLE IF NOT EXISTS user_goals (
+      id INTEGER PRIMARY KEY CHECK (id = 1),
+      calorie_target INTEGER NOT NULL DEFAULT 2200,
+      carbs_target INTEGER NOT NULL DEFAULT 250,
+      protein_target INTEGER NOT NULL DEFAULT 160,
+      fat_target INTEGER NOT NULL DEFAULT 65,
+      theme_preference TEXT NOT NULL DEFAULT 'system' CHECK (theme_preference IN ('system', 'light', 'dark'))
+    );
+
+    CREATE INDEX IF NOT EXISTS idx_diary_entries_date ON diary_entries(date);
+    CREATE INDEX IF NOT EXISTS idx_weight_logs_date ON weight_logs(date);
+
+    INSERT OR IGNORE INTO user_goals (
+      id,
+      calorie_target,
+      carbs_target,
+      protein_target,
+      fat_target,
+      theme_preference
+    ) VALUES (1, 2200, 250, 160, 65, 'system');
+  `);
+
+  isInitialized = true;
+}
