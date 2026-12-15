@@ -6,7 +6,8 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { FormContainer } from '@/components/FormContainer';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
-import { getThemeColors } from '@/constants/theme';
+import { StyledInput } from '@/components/StyledInput';
+import { UI_CLASSES, getThemeColors } from '@/constants/theme';
 import { createRecipe, getAllFoods } from '@/db/foodQueries';
 import type { Food } from '@/types/models';
 import {
@@ -110,19 +111,17 @@ export default function CreateRecipeModal() {
       </View>
 
       <FormContainer contentClassName="p-4 gap-4">
-        <View className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-          <Text className="mb-1.5 text-sm font-medium text-zinc-900 dark:text-zinc-50">
-            Recipe Name
-          </Text>
-          <TextInput
+        <View className={`p-4 ${UI_CLASSES.card}`}>
+          <StyledInput
+            label="Recipe Name"
+            labelClassName="text-zinc-900 dark:text-zinc-50 text-sm"
             value={recipeName}
             onChangeText={(text) => {
               setRecipeName(text);
               setError(null);
             }}
             placeholder="e.g., Chicken Rice Bowl"
-            placeholderTextColor={colors.textSecondary}
-            className="rounded-xl border border-zinc-200 bg-zinc-100 px-3.5 py-3 text-base text-zinc-900 dark:border-zinc-800 dark:bg-zinc-800 dark:text-zinc-50"
+            className="font-normal"
           />
         </View>
 
@@ -228,9 +227,9 @@ export default function CreateRecipeModal() {
           <Text className="text-base font-semibold text-white dark:text-zinc-950">Save Recipe</Text>
         </Pressable>
 
-        <View className="gap-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+            <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
               Add Ingredients
             </Text>
             <Pressable
@@ -243,16 +242,13 @@ export default function CreateRecipeModal() {
             </Pressable>
           </View>
 
-          <View className="flex-row items-center rounded-xl bg-zinc-100 px-3 py-2.5 dark:bg-zinc-800">
-            <Search size={16} color={colors.textSecondary} />
-            <TextInput
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Search saved foods..."
-              placeholderTextColor={colors.textSecondary}
-              className="ml-2 flex-1 text-sm text-zinc-900 dark:text-zinc-50"
-            />
-          </View>
+          <StyledInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search saved foods..."
+            leadingIcon={<Search size={16} color={colors.textSecondary} />}
+            className="text-sm font-normal"
+          />
 
           {availableFoods.length === 0 ? (
             <Text className="py-3 text-center text-sm text-zinc-500 dark:text-zinc-400">

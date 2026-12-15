@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { BarChart, LineChart } from 'react-native-gifted-charts';
 
-import { getThemeColors } from '@/constants/theme';
+import { UI_CLASSES, getThemeColors } from '@/constants/theme';
 
 export interface ChartDatum {
   label: string;
@@ -95,6 +95,15 @@ export function SimpleChart({
     return Math.max(10, Math.min(24, Math.floor(barWidth * 0.65)));
   }, [data.length, barWidth]);
 
+  const barContentWidth = Math.max(
+    chartWidth,
+    24 + data.length * (barWidth + barSpacing)
+  );
+  const lineContentWidth = Math.max(
+    chartWidth,
+    32 + Math.max(0, data.length - 1) * lineSpacing
+  );
+
   return (
     <View
       onLayout={(event) => {
@@ -103,10 +112,12 @@ export function SimpleChart({
           setContainerWidth(width);
         }
       }}
-      className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900"
+      className={`p-4 ${UI_CLASSES.card}`}
     >
       <View className="mb-3 flex-row items-baseline justify-between gap-2">
-        <Text className="text-base font-bold text-zinc-900 dark:text-zinc-50">{title}</Text>
+        <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+          {title}
+        </Text>
         {subtitle ? (
           <Text className="text-xs font-medium text-zinc-500 tabular-nums dark:text-zinc-400">
             {subtitle}
@@ -119,10 +130,11 @@ export function SimpleChart({
           <Text className="text-sm text-zinc-500 dark:text-zinc-400">{emptyMessage}</Text>
         </View>
       ) : type === 'bar' ? (
-        <View className="overflow-hidden pt-2">
+        <View className="pt-2">
           <BarChart
             data={chartData}
             width={chartWidth}
+            scrollToEnd={barContentWidth > chartWidth}
             height={180}
             barWidth={barWidth}
             spacing={barSpacing}
@@ -153,10 +165,11 @@ export function SimpleChart({
           />
         </View>
       ) : (
-        <View className="overflow-hidden pt-2">
+        <View className="pt-2">
           <LineChart
             data={chartData}
             width={chartWidth}
+            scrollToEnd={lineContentWidth > chartWidth}
             height={180}
             spacing={lineSpacing}
             initialSpacing={16}

@@ -1,12 +1,13 @@
 import { useFocusEffect } from 'expo-router';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { FormContainer } from '@/components/FormContainer';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { SimpleChart } from '@/components/SimpleChart';
-import { getThemeColors } from '@/constants/theme';
+import { StyledInput } from '@/components/StyledInput';
+import { UI_CLASSES, getThemeColors } from '@/constants/theme';
 import {
   getDailyCalorieHistory,
   getUserGoals,
@@ -119,9 +120,11 @@ export default function ProgressScreen() {
   return (
     <ScreenWrapper>
       <FormContainer contentClassName="px-4 pt-4 pb-10 gap-4">
-        <View className="flex-row items-center justify-between gap-3">
+        <View className="flex-row items-center justify-between gap-3 pt-1">
           <View>
-            <Text className="text-2xl font-bold text-zinc-900 dark:text-zinc-50">Progress</Text>
+            <Text className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+              Progress
+            </Text>
             <Text className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
               Calorie intake & weight trends
             </Text>
@@ -153,9 +156,9 @@ export default function ProgressScreen() {
           </View>
         </View>
 
-        <View className="gap-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+            <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
               Log Today&apos;s Weight
             </Text>
             <Text className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
@@ -164,24 +167,22 @@ export default function ProgressScreen() {
           </View>
 
           <View className="flex-row items-center gap-3">
-            <View className="flex-1 flex-row items-center rounded-xl border border-zinc-200 bg-zinc-100 px-3.5 dark:border-zinc-800 dark:bg-zinc-800">
-              <TextInput
-                value={weightText}
-                onChangeText={(text) => {
-                  setWeightText(text);
-                  setWeightError(null);
-                }}
-                placeholder="e.g., 74.5"
-                placeholderTextColor={colors.textSecondary}
-                keyboardType="decimal-pad"
-                className="flex-1 py-3 text-base font-semibold text-zinc-900 tabular-nums dark:text-zinc-50"
-              />
-              <Text className="text-sm font-medium text-zinc-500 dark:text-zinc-400">kg</Text>
-            </View>
+            <StyledInput
+              value={weightText}
+              onChangeText={(text) => {
+                setWeightText(text);
+                setWeightError(null);
+              }}
+              placeholder="e.g., 74.5"
+              keyboardType="decimal-pad"
+              suffix="kg"
+              tabular
+              containerClassName="flex-1"
+            />
 
             <Pressable
               onPress={handleSaveWeight}
-              className="rounded-xl bg-emerald-600 px-5 py-3.5 active:opacity-90 dark:bg-emerald-500"
+              className="rounded-xl bg-emerald-600 px-5 py-3 active:opacity-90 dark:bg-emerald-500"
             >
               <Text className="text-sm font-semibold text-white dark:text-zinc-950">
                 {weightSaved ? 'Saved' : 'Save'}

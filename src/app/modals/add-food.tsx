@@ -6,7 +6,8 @@ import { Pressable, Text, TextInput, View } from 'react-native';
 
 import { FormContainer } from '@/components/FormContainer';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
-import { getThemeColors } from '@/constants/theme';
+import { StyledInput } from '@/components/StyledInput';
+import { UI_CLASSES, getThemeColors } from '@/constants/theme';
 import { addDiaryEntry } from '@/db/diaryQueries';
 import { getAllFoods } from '@/db/foodQueries';
 import { MEAL_LABELS, MEAL_TYPES, type Food, type MealType } from '@/types/models';
@@ -196,9 +197,9 @@ export default function AddFoodModal() {
           </Text>
         ) : null}
 
-        <View className="gap-3 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
+        <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
           <View className="flex-row items-center justify-between">
-            <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+            <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
               Foods & Recipes
             </Text>
             <View className="flex-row gap-2">
@@ -223,16 +224,13 @@ export default function AddFoodModal() {
             </View>
           </View>
 
-          <View className="flex-row items-center rounded-xl bg-zinc-100 px-3 py-2.5 dark:bg-zinc-800">
-            <Search size={16} color={colors.textSecondary} />
-            <TextInput
-              value={searchQuery}
-              onChangeText={setSearchQuery}
-              placeholder="Search foods or recipes..."
-              placeholderTextColor={colors.textSecondary}
-              className="ml-2 flex-1 text-sm text-zinc-900 dark:text-zinc-50"
-            />
-          </View>
+          <StyledInput
+            value={searchQuery}
+            onChangeText={setSearchQuery}
+            placeholder="Search foods or recipes..."
+            leadingIcon={<Search size={16} color={colors.textSecondary} />}
+            className="text-sm font-normal"
+          />
 
           {foods.length === 0 ? (
             <Text className="py-5 text-center text-sm text-zinc-500 dark:text-zinc-400">
