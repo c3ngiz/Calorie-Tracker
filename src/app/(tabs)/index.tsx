@@ -5,6 +5,7 @@ import { useColorScheme } from 'nativewind';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { AddMealDrawer } from '@/components/AddMealDrawer';
 import { CalorieRing } from '@/components/CalorieRing';
 import { MealIcon } from '@/components/MealIcon';
 import { NotificationsDrawer } from '@/components/NotificationsDrawer';
@@ -71,6 +72,8 @@ export default function DashboardScreen() {
   const [todayEntries, setTodayEntries] = useState<DiaryEntryWithFood[]>([]);
   const [latestWeight, setLatestWeight] = useState<WeightLog | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [addMealOpen, setAddMealOpen] = useState(false);
+  const [addMealType, setAddMealType] = useState<MealType>('breakfast');
   const [weekCaloriesMap, setWeekCaloriesMap] = useState<
     Map<string, { calories: number; entryCount: number }>
   >(() => new Map());
@@ -147,10 +150,8 @@ export default function DashboardScreen() {
   }, [todayEntries]);
 
   const handleOpenMealLogger = (mealType: MealType) => {
-    router.push({
-      pathname: '/modals/add-food',
-      params: { date: todayISO, mealType },
-    });
+    setAddMealType(mealType);
+    setAddMealOpen(true);
   };
 
   const handleSelectWeekDay = (dateISO: string) => {
@@ -337,6 +338,14 @@ export default function DashboardScreen() {
         onClose={() => setNotificationsOpen(false)}
         onOpenProgress={() => router.push('/(tabs)/progress')}
         onOpenDiary={() => router.push('/(tabs)/diary')}
+      />
+
+      <AddMealDrawer
+        visible={addMealOpen}
+        dateISO={todayISO}
+        initialMealType={addMealType}
+        onLogged={loadDashboard}
+        onClose={() => setAddMealOpen(false)}
       />
     </ScreenWrapper>
   );

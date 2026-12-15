@@ -6,8 +6,9 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getThemeColors } from '@/constants/theme';
 import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
+import { getDistinctLoggedDates } from '@/db/diaryQueries';
 import {
-  MON_FIRST_WEEKDAYS,
+  MON_FIRST_SINGLE_WEEKDAYS,
   getMonthCalendarGrid,
   getMonthYearLabel,
   getTodayISO,
@@ -22,7 +23,7 @@ interface CalendarDrawerProps {
 }
 
 /**
- * Top-opening month calendar drawer allowing users to switch months and pick any day.
+ * Figma top-opening month calendar drawer with logged-day highlights and Jump to today button.
  */
 export function CalendarDrawer({
   visible,
@@ -35,10 +36,12 @@ export function CalendarDrawer({
   const colors = getThemeColors(colorScheme);
 
   const [monthAnchor, setMonthAnchor] = useState(selectedDate);
+  const [loggedDateSet, setLoggedDateSet] = useState<Set<string>>(() => new Set());
 
   useEffect(() => {
     if (visible) {
       setMonthAnchor(selectedDate);
+      setLoggedDateSet(new Set(getDistinctLoggedDates()));
     }
   }, [visible, selectedDate]);
 
@@ -51,26 +54,41 @@ export function CalendarDrawer({
       <View className="flex-1 justify-start">
         <Pressable
           onPress={onClose}
-          className={`absolute inset-0 bg-black/50 ${Z_CLASS.backdrop}`}
-          style={getLayerStyle('backdrop')}
+          className={`absolute inset-0 ${Z_CLASS.backdrop}`}
+          style={[getLayerStyle('backdrop'), { backgroundColor: colors.backdrop }]}
         />
 
         <View
-          className={`rounded-b-3xl border-b border-zinc-200/90 bg-white px-4 pb-5 dark:border-zinc-800 dark:bg-zinc-900 ${Z_CLASS.modal}`}
+          className={`rounded-b-[23px] bg-white px-5 pb-4 dark:bg-[#141824] ${Z_CLASS.modal}`}
           style={[getLayerStyle('modal'), { paddingTop: Math.max(insets.top, 12) + 8 }]}
         >
+          <View className="mb-3.5 flex-row items-center justify-between">
+            <Text className="text-[25px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+              Choose a date
+            </Text>
+
+            <Pressable
+              onPress={onClose}
+              hitSlop={8}
+              accessibilityLabel="Close calendar"
+              className="h-[38px] w-[38px] items-center justify-center rounded-[12px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
+            >
+              <X size={18} color={colors.textPrimary} />
+            </Pressable>
+          </View>
+
           <View className="mb-3 flex-row items-center justify-between">
             <View className="flex-row items-center gap-2">
               <Pressable
                 onPress={() => setMonthAnchor((prev) => shiftMonthISO(prev, -1))}
                 hitSlop={8}
                 accessibilityLabel="Previous month"
-                className="h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800"
+                className="h-7 w-7 items-center justify-center rounded-[9px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
               >
-                <ChevronLeft size={18} color={colors.textPrimary} />
+                <ChevronLeft size={15} color={colors.textPrimary} />
               </Pressable>
 
-              <Text className="min-w-[140px] text-center text-base font-bold text-zinc-900 dark:text-zinc-50">
+              <Text className="text-[16px] font-bold text-[#141822] dark:text-slate-50">
                 {monthLabel}
               </Text>
 
@@ -78,50 +96,39 @@ export function CalendarDrawer({
                 onPress={() => setMonthAnchor((prev) => shiftMonthISO(prev, 1))}
                 hitSlop={8}
                 accessibilityLabel="Next month"
-                className="h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800"
+                className="h-7 w-7 items-center justify-center rounded-[9px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
               >
-                <ChevronRight size={18} color={colors.textPrimary} />
+                <ChevronRight size={15} color={colors.textPrimary} />
               </Pressable>
             </View>
 
-            <View className="flex-row items-center gap-2">
-              <Pressable
-                onPress={() => {
-                  onSelectDate(todayISO);
-                  onClose();
-                }}
-                className="rounded-full bg-emerald-500/10 px-3 py-1.5 dark:bg-emerald-500/15"
-              >
-                <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                  Today
-                </Text>
-              </Pressable>
-
-              <Pressable
-                onPress={onClose}
-                hitSlop={8}
-                accessibilityLabel="Close calendar"
-                className="h-9 w-9 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800"
-              >
-                <X size={18} color={colors.textPrimary} />
-              </Pressable>
-            </View>
+            <Text className="text-[12px] font-semibold text-[#575F70] dark:text-slate-400">
+              Local diary
+            </Text>
           </View>
 
-          <View className="mb-2 flex-row">
-            {MON_FIRST_WEEKDAYS.map((weekday) => (
-              <View key={weekday} className="flex-1 items-center py-1">
-                <Text className="text-[11px] font-semibold text-zinc-500 dark:text-zinc-400">
+          <View className="mb-1.5 flex-row">
+            {MON_FIRST_SINGLE_WEEKDAYS.map((weekday, idx) => (
+              <View key={`${weekday}-${idx}`} className="flex-1 items-center py-1">
+                <Text className="text-[11px] font-bold text-[#575F70] dark:text-slate-400">
                   {weekday}
                 </Text>
               </View>
             ))}
           </View>
 
-          <View className="flex-row flex-wrap">
+          <View className="mb-3.5 flex-row flex-wrap">
             {cells.map((cell) => {
+              if (!cell.inCurrentMonth) {
+                return (
+                  <View key={cell.dateISO} style={{ width: '14.2857%' }} className="py-0.5">
+                    <View className="h-[35px]" />
+                  </View>
+                );
+              }
+
               const isSelected = cell.dateISO === selectedDate;
-              const isToday = cell.dateISO === todayISO;
+              const isHighlighted = !isSelected && (loggedDateSet.has(cell.dateISO) || cell.dateISO === todayISO);
 
               return (
                 <Pressable
@@ -131,24 +138,24 @@ export function CalendarDrawer({
                     onClose();
                   }}
                   style={{ width: '14.2857%' }}
-                  className="items-center py-1"
+                  className="px-0.5 py-0.5"
                 >
                   <View
-                    className={`h-9 w-9 items-center justify-center rounded-full ${
+                    className={`h-[35px] items-center justify-center rounded-[12px] ${
                       isSelected
-                        ? 'bg-emerald-600 dark:bg-emerald-500'
-                        : isToday
-                          ? 'border border-emerald-600 dark:border-emerald-500'
+                        ? 'bg-[#2954E8] dark:bg-[#4F75FF]'
+                        : isHighlighted
+                          ? 'bg-[#EAF0FF] dark:bg-[#2954E8]/20'
                           : ''
                     }`}
                   >
                     <Text
-                      className={`text-sm font-semibold tabular-nums ${
+                      className={`text-[13px] tabular-nums ${
                         isSelected
-                          ? 'text-white dark:text-zinc-950'
-                          : cell.inCurrentMonth
-                            ? 'text-zinc-900 dark:text-zinc-50'
-                            : 'text-zinc-400 dark:text-zinc-600'
+                          ? 'font-bold text-white'
+                          : isHighlighted
+                            ? 'font-bold text-[#2954E8] dark:text-[#6B8CFF]'
+                            : 'font-medium text-[#575F70] dark:text-slate-300'
                       }`}
                     >
                       {cell.dayNumber}
@@ -158,6 +165,18 @@ export function CalendarDrawer({
               );
             })}
           </View>
+
+          <Pressable
+            onPress={() => {
+              onSelectDate(todayISO);
+              onClose();
+            }}
+            className="h-[48px] items-center justify-center rounded-[14px] bg-[#EAF0FF] active:opacity-80 dark:bg-[#2954E8]/20"
+          >
+            <Text className="text-[14px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
+              Jump to today
+            </Text>
+          </Pressable>
         </View>
       </View>
     </Modal>

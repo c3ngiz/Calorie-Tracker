@@ -1,23 +1,28 @@
-import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Calendar, ChevronLeft, ChevronRight, Plus } from 'lucide-react-native';
+import { useFocusEffect, useLocalSearchParams } from 'expo-router';
+import { Calendar, ChevronDown, ChevronLeft, ChevronRight, GlassWater, Plus } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { AddMealDrawer } from '@/components/AddMealDrawer';
 import { CalendarDrawer } from '@/components/CalendarDrawer';
-import { MealPickerDrawer } from '@/components/MealPickerDrawer';
 import { MealSection } from '@/components/MealSection';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
-import { getThemeColors } from '@/constants/theme';
-import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
+import { UI_CLASSES, getCardShadowStyle, getThemeColors } from '@/constants/theme';
 import { deleteDiaryEntry, getEntriesForDate } from '@/db/diaryQueries';
-import { getUserGoals } from '@/db/progressQueries';
+import { getUserGoals, getWaterForDate, setWaterForDate } from '@/db/progressQueries';
 import { MEAL_TYPES, type DiaryEntryWithFood, type MealType, type UserGoals } from '@/types/models';
-import { formatDateSubtitle, formatDisplayDate, getTodayISO, shiftDateISO } from '@/utils/date';
+import {
+  formatDiaryPillDate,
+  getDefaultMealTypeForHour,
+  getTodayISO,
+  shiftDateISO,
+} from '@/utils/date';
 import { calculateMacrosForPortion, sumMacros } from '@/utils/macros';
 
+const ML_PER_GLASS = 250;
+
 export default function DiaryScreen() {
-  const router = useRouter();
   const params = useLocalSearchParams<{ date?: string }>();
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
@@ -27,8 +32,12 @@ export default function DiaryScreen() {
   );
   const [entries, setEntries] = useState<DiaryEntryWithFood[]>([]);
   const [goals, setGoals] = useState<UserGoals | null>(null);
+  const [waterMl, setWaterMl] = useState(0);
   const [calendarOpen, setCalendarOpen] = useState(false);
-  const [mealPickerOpen, setMealPickerOpen] = useState(false);
+  const [addMealOpen, setAddMealOpen] = useState(false);
+  const [addMealInitialType, setAddMealInitialType] = useState<MealType>(() =>
+    getDefaultMealTypeForHour()
+  );
 
   useEffect(() => {
     if (typeof params.date === 'string' && params.date) {
@@ -39,6 +48,7 @@ export default function DiaryScreen() {
   const loadDiary = useCallback(() => {
     setEntries(getEntriesForDate(selectedDate));
     setGoals(getUserGoals());
+    setWaterMl(getWaterForDate(selectedDate));
   }, [selectedDate]);
 
   useFocusEffect(
@@ -65,12 +75,9 @@ export default function DiaryScreen() {
     return grouped;
   }, [entries]);
 
-  const handleSelectMealForAdd = (mealType: MealType) => {
-    setMealPickerOpen(false);
-    router.push({
-      pathname: '/modals/add-food',
-      params: { date: selectedDate, mealType },
-    });
+  const handleOpenAddMeal = (mealType?: MealType) => {
+    setAddMealInitialType(mealType ?? getDefaultMealTypeForHour());
+    setAddMealOpen(true);
   };
 
   const handleDeleteEntry = (entryId: number) => {
@@ -79,202 +86,190 @@ export default function DiaryScreen() {
   };
 
   const todayISO = getTodayISO();
-  const displayDate = formatDisplayDate(selectedDate, todayISO);
-  const dateSubtitle = formatDateSubtitle(selectedDate, todayISO);
-  const calorieTarget = goals?.calorie_target ?? 2200;
-  const carbsTarget = goals?.carbs_target ?? 250;
-  const proteinTarget = goals?.protein_target ?? 160;
-  const fatTarget = goals?.fat_target ?? 65;
+  const isToday = selectedDate === todayISO;
+  const calorieTarget = goals?.calorie_target ?? 2000;
+  const waterTargetMl = goals?.water_target_ml ?? 2000;
 
-  const caloriePercent =
-    calorieTarget > 0 ? Math.min(100, (dailyTotals.calories / calorieTarget) * 100) : 0;
-  const isOverCalories = dailyTotals.calories > calorieTarget;
-  const carbsPercent =
-    carbsTarget > 0 ? Math.min(100, (dailyTotals.carbs / carbsTarget) * 100) : 0;
-  const proteinPercent =
-    proteinTarget > 0 ? Math.min(100, (dailyTotals.protein / proteinTarget) * 100) : 0;
-  const fatPercent = fatTarget > 0 ? Math.min(100, (dailyTotals.fat / fatTarget) * 100) : 0;
+  const totalGlasses = Math.max(4, Math.min(10, Math.round(waterTargetMl / ML_PER_GLASS)));
+  const filledGlasses = Math.min(totalGlasses, Math.round(waterMl / ML_PER_GLASS));
+
+  const handleGlassPress = (index: number) => {
+    const targetGlassCount = index + 1 === filledGlasses ? index : index + 1;
+    const nextMl = targetGlassCount * ML_PER_GLASS;
+    setWaterForDate(selectedDate, nextMl);
+    setWaterMl(nextMl);
+  };
 
   return (
     <ScreenWrapper>
-      <View
-        className={`flex-row items-center justify-between border-b border-zinc-200/80 bg-white px-4 py-2.5 dark:border-zinc-800 dark:bg-zinc-900 ${Z_CLASS.sticky}`}
-        style={getLayerStyle('sticky')}
-      >
-        <Pressable
-          onPress={() => setSelectedDate((prev) => shiftDateISO(prev, -1))}
-          hitSlop={10}
-          accessibilityLabel="Previous day"
-          className="h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 active:opacity-80 dark:bg-zinc-800"
-        >
-          <ChevronLeft size={18} color={colors.textPrimary} />
-        </Pressable>
-
-        <Pressable
-          onPress={() => setCalendarOpen(true)}
-          hitSlop={6}
-          accessibilityLabel="Open month calendar"
-          className="flex-1 items-center px-3 py-1 active:opacity-80"
-        >
-          <View className="flex-row items-center gap-1.5">
-            <Text className="text-[17px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              {displayDate}
-            </Text>
-            <Calendar size={14} color={colors.emerald} />
-          </View>
-          <Text className="mt-0.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
-            {dateSubtitle}
-          </Text>
-        </Pressable>
-
-        <Pressable
-          onPress={() => setSelectedDate((prev) => shiftDateISO(prev, 1))}
-          hitSlop={10}
-          accessibilityLabel="Next day"
-          className="h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 active:opacity-80 dark:bg-zinc-800"
-        >
-          <ChevronRight size={18} color={colors.textPrimary} />
-        </Pressable>
-      </View>
-
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="flex-1 px-4 pt-3.5 pb-4">
-          <View className="border-b border-zinc-200/90 pb-4 dark:border-zinc-800">
+        <View className="flex-1 justify-between gap-4 px-5 pt-3 pb-4">
+          <View className="flex-row items-center justify-between gap-2">
+            <Pressable
+              onPress={() => setSelectedDate((prev) => shiftDateISO(prev, -1))}
+              hitSlop={8}
+              accessibilityLabel="Previous day"
+              className="h-[44px] w-[44px] items-center justify-center rounded-[13px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
+            >
+              <ChevronLeft size={19} color={colors.textPrimary} />
+            </Pressable>
+
+            <Pressable
+              onPress={() => setCalendarOpen(true)}
+              accessibilityLabel="Open month calendar"
+              className="h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-[15px] bg-[#F2F4F8] px-3 active:opacity-80 dark:bg-[#1D2333]"
+            >
+              <Calendar size={16} color={colors.primary} />
+              <Text
+                className="text-[14px] font-bold text-[#141822] dark:text-slate-50"
+                numberOfLines={1}
+              >
+                {formatDiaryPillDate(selectedDate)}
+              </Text>
+              <ChevronDown size={13} color={colors.textSecondary} />
+            </Pressable>
+
+            <Pressable
+              onPress={() => setSelectedDate((prev) => shiftDateISO(prev, 1))}
+              hitSlop={8}
+              accessibilityLabel="Next day"
+              style={{ opacity: isToday ? 0.68 : 1 }}
+              className="h-[44px] w-[44px] items-center justify-center rounded-[13px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
+            >
+              <ChevronRight size={19} color={colors.textPrimary} />
+            </Pressable>
+          </View>
+
+          <View className="gap-2.5">
+            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+              Daily summary
+            </Text>
+
+            <View
+              style={getCardShadowStyle(colorScheme)}
+              className={`gap-3 rounded-[18px] px-3.5 py-3.5 ${UI_CLASSES.card}`}
+            >
               <View className="flex-row items-baseline justify-between">
-                <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-                  Daily Summary
-                </Text>
-                <Text
-                  className={`text-sm font-bold tabular-nums ${
-                    isOverCalories
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-zinc-900 dark:text-zinc-50'
-                  }`}
-                >
-                  {dailyTotals.calories}{' '}
-                  <Text className="font-normal text-zinc-500 dark:text-zinc-400">
-                    / {calorieTarget} kcal
+                <View className="flex-row items-baseline gap-1.5">
+                  <Text className="text-[30px] leading-[34px] font-bold tracking-tight text-[#141822] tabular-nums dark:text-slate-50">
+                    {dailyTotals.calories.toLocaleString('en-US')}
                   </Text>
+                  <Text className="text-[13px] font-semibold text-[#575F70] dark:text-slate-400">
+                    kcal
+                  </Text>
+                </View>
+
+                <Text className="text-[12px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
+                  of {calorieTarget.toLocaleString('en-US')} kcal
                 </Text>
               </View>
 
-              <View className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800">
-                <View
-                  className={`h-full rounded-full ${
-                    isOverCalories
-                      ? 'bg-rose-600 dark:bg-rose-500'
-                      : 'bg-emerald-600 dark:bg-emerald-500'
-                  }`}
-                  style={{ width: `${caloriePercent}%` }}
+              <View className="flex-row gap-1.5">
+                <View className="flex-1 gap-0.5 rounded-[10px] bg-[#F2F4F8] px-2.5 py-2 dark:bg-[#1D2333]">
+                  <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
+                    Carbohydrates
+                  </Text>
+                  <Text className="text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
+                    {Math.round(dailyTotals.carbs)} g
+                  </Text>
+                </View>
+
+                <View className="flex-1 gap-0.5 rounded-[10px] bg-[#F2F4F8] px-2.5 py-2 dark:bg-[#1D2333]">
+                  <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
+                    Protein
+                  </Text>
+                  <Text className="text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
+                    {Math.round(dailyTotals.protein)} g
+                  </Text>
+                </View>
+
+                <View className="flex-1 gap-0.5 rounded-[10px] bg-[#F2F4F8] px-2.5 py-2 dark:bg-[#1D2333]">
+                  <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
+                    Fat
+                  </Text>
+                  <Text className="text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
+                    {Math.round(dailyTotals.fat)} g
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <View className={`gap-2 rounded-[15px] px-3.5 py-3 ${UI_CLASSES.card}`}>
+              <View className="flex-row items-center justify-between">
+                <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+                  Water
+                </Text>
+                <Text className="text-[11px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
+                  {filledGlasses} of {totalGlasses} glasses
+                </Text>
+              </View>
+
+              <View className="flex-row items-center justify-between">
+                {Array.from({ length: totalGlasses }).map((_, idx) => {
+                  const isFilled = idx < filledGlasses;
+                  return (
+                    <Pressable
+                      key={idx}
+                      onPress={() => handleGlassPress(idx)}
+                      hitSlop={4}
+                      accessibilityLabel={`Log ${idx + 1} glasses of water`}
+                      className={`h-[26px] w-[26px] items-center justify-center rounded-full active:opacity-75 ${
+                        isFilled
+                          ? 'bg-[#EAF0FF] dark:bg-[#2954E8]/20'
+                          : 'bg-[#F2F4F8] dark:bg-[#1D2333]'
+                      }`}
+                    >
+                      <GlassWater
+                        size={13}
+                        color={isFilled ? colors.primary : colors.textSecondary}
+                      />
+                    </Pressable>
+                  );
+                })}
+              </View>
+            </View>
+          </View>
+
+          <View className="gap-2">
+            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+              Meals
+            </Text>
+
+            <View className="gap-2">
+              {MEAL_TYPES.map((mealType) => (
+                <MealSection
+                  key={mealType}
+                  mealType={mealType}
+                  entries={entriesByMeal[mealType]}
+                  onDeleteEntry={handleDeleteEntry}
+                  onAddMealPress={handleOpenAddMeal}
                 />
-              </View>
-
-              <View className="mt-3.5 flex-row gap-3">
-                <View className="flex-1 gap-1">
-                  <View className="flex-row items-baseline justify-between">
-                    <Text className="text-[11px] font-semibold text-sky-600 dark:text-sky-400">
-                      Carbs
-                    </Text>
-                    <Text className="text-[11px] font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                      {dailyTotals.carbs}
-                      <Text className="font-normal text-zinc-500 dark:text-zinc-400">
-                        /{carbsTarget}g
-                      </Text>
-                    </Text>
-                  </View>
-                  <View className="h-1 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800">
-                    <View
-                      className="h-full rounded-full bg-sky-500"
-                      style={{ width: `${carbsPercent}%` }}
-                    />
-                  </View>
-                </View>
-
-                <View className="flex-1 gap-1">
-                  <View className="flex-row items-baseline justify-between">
-                    <Text className="text-[11px] font-semibold text-violet-600 dark:text-violet-400">
-                      Protein
-                    </Text>
-                    <Text className="text-[11px] font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                      {dailyTotals.protein}
-                      <Text className="font-normal text-zinc-500 dark:text-zinc-400">
-                        /{proteinTarget}g
-                      </Text>
-                    </Text>
-                  </View>
-                  <View className="h-1 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800">
-                    <View
-                      className="h-full rounded-full bg-violet-500"
-                      style={{ width: `${proteinPercent}%` }}
-                    />
-                  </View>
-                </View>
-
-                <View className="flex-1 gap-1">
-                  <View className="flex-row items-baseline justify-between">
-                    <Text className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
-                      Fat
-                    </Text>
-                    <Text className="text-[11px] font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                      {dailyTotals.fat}
-                      <Text className="font-normal text-zinc-500 dark:text-zinc-400">
-                        /{fatTarget}g
-                      </Text>
-                    </Text>
-                  </View>
-                  <View className="h-1 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800">
-                    <View
-                      className="h-full rounded-full bg-amber-500"
-                      style={{ width: `${fatPercent}%` }}
-                    />
-                  </View>
-                </View>
-              </View>
+              ))}
             </View>
+          </View>
 
-            <View className="flex-1 justify-between pt-1">
-              <View>
-                {MEAL_TYPES.map((mealType, index) => (
-                  <MealSection
-                    key={mealType}
-                    mealType={mealType}
-                    entries={entriesByMeal[mealType]}
-                    onDeleteEntry={handleDeleteEntry}
-                    showDivider={index < MEAL_TYPES.length - 1}
-                  />
-                ))}
-              </View>
-
-              {entries.length === 0 ? (
-                <View className="mt-4 items-center justify-center rounded-2xl border border-dashed border-zinc-200 px-4 py-5 dark:border-zinc-800">
-                  <Text className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
-                    No meals logged for {displayDate.toLowerCase()}
-                  </Text>
-                  <Text className="mt-1 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                    Tap + Add Meal below to choose a meal time and add foods.
-                  </Text>
-                </View>
-              ) : null}
-            </View>
+          {isToday ? (
+            <Pressable
+              onPress={() => handleOpenAddMeal()}
+              className="h-[50px] flex-row items-center justify-center gap-2 rounded-[15px] bg-[#2954E8] active:opacity-90 dark:bg-[#4F75FF]"
+            >
+              <Plus size={18} color="#FFFFFF" strokeWidth={2.3} />
+              <Text className="text-[14px] font-bold text-white">Add meal</Text>
+            </Pressable>
+          ) : (
+            <Pressable
+              onPress={() => setSelectedDate(todayISO)}
+              className="h-[50px] flex-row items-center justify-center rounded-[15px] bg-[#2954E8] active:opacity-90 dark:bg-[#4F75FF]"
+            >
+              <Text className="text-[14px] font-bold text-white">Back to today</Text>
+            </Pressable>
+          )}
         </View>
       </ScrollView>
-
-      <View
-        className={`border-t border-zinc-200/80 bg-white/95 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/95 ${Z_CLASS.fab}`}
-        style={getLayerStyle('fab')}
-      >
-        <Pressable
-          onPress={() => setMealPickerOpen(true)}
-          className="flex-row items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 active:opacity-90 dark:bg-emerald-500"
-        >
-          <Plus size={18} color={colorScheme === 'dark' ? '#09090B' : '#FFFFFF'} />
-          <Text className="text-base font-semibold text-white dark:text-zinc-950">Add Meal</Text>
-        </Pressable>
-      </View>
 
       <CalendarDrawer
         visible={calendarOpen}
@@ -283,11 +278,12 @@ export default function DiaryScreen() {
         onClose={() => setCalendarOpen(false)}
       />
 
-      <MealPickerDrawer
-        visible={mealPickerOpen}
-        dateLabel={`${displayDate} · ${dateSubtitle}`}
-        onSelectMeal={handleSelectMealForAdd}
-        onClose={() => setMealPickerOpen(false)}
+      <AddMealDrawer
+        visible={addMealOpen}
+        dateISO={selectedDate}
+        initialMealType={addMealInitialType}
+        onLogged={loadDiary}
+        onClose={() => setAddMealOpen(false)}
       />
     </ScreenWrapper>
   );
