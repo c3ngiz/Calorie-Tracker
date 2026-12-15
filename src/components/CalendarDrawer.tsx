@@ -56,7 +56,7 @@ export function CalendarDrawer({
         />
 
         <View
-          className={`rounded-b-2xl border-b border-zinc-200 bg-white px-4 pb-5 dark:border-zinc-800 dark:bg-zinc-900 ${Z_CLASS.modal}`}
+          className={`rounded-b-3xl border-b border-zinc-200/90 bg-white px-4 pb-5 dark:border-zinc-800 dark:bg-zinc-900 ${Z_CLASS.modal}`}
           style={[getLayerStyle('modal'), { paddingTop: Math.max(insets.top, 12) + 8 }]}
         >
           <View className="mb-3 flex-row items-center justify-between">

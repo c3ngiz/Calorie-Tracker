@@ -98,6 +98,24 @@ export function formatDisplayDate(dateStr: string, todayISO = getTodayISO()): st
 }
 
 /**
+ * Formats a human-readable subtitle for Diary date headers (e.g., "Tue, Dec 15" or "Dec 14, 2026").
+ */
+export function formatDateSubtitle(dateStr: string, todayISO = getTodayISO()): string {
+  const d = parseDateISO(dateStr);
+  const weekday = SHORT_WEEKDAYS[d.getDay()];
+  const month = SHORT_MONTHS[d.getMonth()];
+  const isRelativeDay =
+    dateStr === todayISO ||
+    dateStr === shiftDateISO(todayISO, -1) ||
+    dateStr === shiftDateISO(todayISO, 1);
+
+  if (isRelativeDay) {
+    return `${weekday}, ${month} ${d.getDate()}`;
+  }
+  return `${month} ${d.getDate()}, ${d.getFullYear()}`;
+}
+
+/**
  * Formats a YYYY-MM-DD string into a compact chart label like "12/15".
  */
 export function formatShortChartDate(dateStr: string): string {

@@ -13,7 +13,7 @@ import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
 import { deleteDiaryEntry, getEntriesForDate } from '@/db/diaryQueries';
 import { getUserGoals } from '@/db/progressQueries';
 import { MEAL_TYPES, type DiaryEntryWithFood, type MealType, type UserGoals } from '@/types/models';
-import { formatDisplayDate, getTodayISO, shiftDateISO } from '@/utils/date';
+import { formatDateSubtitle, formatDisplayDate, getTodayISO, shiftDateISO } from '@/utils/date';
 import { calculateMacrosForPortion, sumMacros } from '@/utils/macros';
 
 export default function DiaryScreen() {
@@ -80,51 +80,58 @@ export default function DiaryScreen() {
 
   const todayISO = getTodayISO();
   const displayDate = formatDisplayDate(selectedDate, todayISO);
+  const dateSubtitle = formatDateSubtitle(selectedDate, todayISO);
   const calorieTarget = goals?.calorie_target ?? 2200;
+  const carbsTarget = goals?.carbs_target ?? 250;
+  const proteinTarget = goals?.protein_target ?? 160;
+  const fatTarget = goals?.fat_target ?? 65;
+
+  const caloriePercent =
+    calorieTarget > 0 ? Math.min(100, (dailyTotals.calories / calorieTarget) * 100) : 0;
+  const isOverCalories = dailyTotals.calories > calorieTarget;
+  const carbsPercent =
+    carbsTarget > 0 ? Math.min(100, (dailyTotals.carbs / carbsTarget) * 100) : 0;
+  const proteinPercent =
+    proteinTarget > 0 ? Math.min(100, (dailyTotals.protein / proteinTarget) * 100) : 0;
+  const fatPercent = fatTarget > 0 ? Math.min(100, (dailyTotals.fat / fatTarget) * 100) : 0;
 
   return (
     <ScreenWrapper>
       <View
-        className={`flex-row items-center justify-between border-b border-zinc-200 bg-white px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900 ${Z_CLASS.sticky}`}
+        className={`flex-row items-center justify-between border-b border-zinc-200/80 bg-white px-4 py-2.5 dark:border-zinc-800 dark:bg-zinc-900 ${Z_CLASS.sticky}`}
         style={getLayerStyle('sticky')}
       >
         <Pressable
           onPress={() => setSelectedDate((prev) => shiftDateISO(prev, -1))}
           hitSlop={10}
           accessibilityLabel="Previous day"
-          className="h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800"
+          className="h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 active:opacity-80 dark:bg-zinc-800"
         >
           <ChevronLeft size={18} color={colors.textPrimary} />
         </Pressable>
 
-        <View className="flex-row items-center gap-2">
-          <Pressable
-            onPress={() => setSelectedDate(todayISO)}
-            className="items-center px-2 py-0.5"
-          >
-            <Text className="text-base font-bold text-zinc-900 dark:text-zinc-50">
+        <Pressable
+          onPress={() => setCalendarOpen(true)}
+          hitSlop={6}
+          accessibilityLabel="Open month calendar"
+          className="flex-1 items-center px-3 py-1 active:opacity-80"
+        >
+          <View className="flex-row items-center gap-1.5">
+            <Text className="text-[17px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
               {displayDate}
             </Text>
-            <Text className="text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
-              {selectedDate}
-            </Text>
-          </Pressable>
-
-          <Pressable
-            onPress={() => setCalendarOpen(true)}
-            hitSlop={8}
-            accessibilityLabel="Open month calendar"
-            className="h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15"
-          >
-            <Calendar size={17} color={colors.emerald} />
-          </Pressable>
-        </View>
+            <Calendar size={14} color={colors.emerald} />
+          </View>
+          <Text className="mt-0.5 text-xs font-medium text-zinc-500 dark:text-zinc-400">
+            {dateSubtitle}
+          </Text>
+        </Pressable>
 
         <Pressable
           onPress={() => setSelectedDate((prev) => shiftDateISO(prev, 1))}
           hitSlop={10}
           accessibilityLabel="Next day"
-          className="h-9 w-9 items-center justify-center rounded-xl bg-zinc-100 dark:bg-zinc-800"
+          className="h-10 w-10 items-center justify-center rounded-xl bg-zinc-100 active:opacity-80 dark:bg-zinc-800"
         >
           <ChevronRight size={18} color={colors.textPrimary} />
         </Pressable>
@@ -135,38 +142,97 @@ export default function DiaryScreen() {
         contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="flex-1 justify-between px-4 pt-3 pb-4">
+        <View className="flex-1 justify-between px-4 pt-3.5 pb-4">
           <View>
-            <View className="border-b border-zinc-200 pb-3.5 dark:border-zinc-800">
+            <View className="border-b border-zinc-200/90 pb-4 dark:border-zinc-800">
               <View className="flex-row items-baseline justify-between">
-                <Text className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Daily Summary
                 </Text>
-                <Text className="text-sm font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
-                  {dailyTotals.calories} / {calorieTarget} kcal
+                <Text
+                  className={`text-sm font-bold tabular-nums ${
+                    isOverCalories
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-zinc-900 dark:text-zinc-50'
+                  }`}
+                >
+                  {dailyTotals.calories}{' '}
+                  <Text className="font-normal text-zinc-500 dark:text-zinc-400">
+                    / {calorieTarget} kcal
+                  </Text>
                 </Text>
               </View>
 
-              <View className="mt-2.5 flex-row justify-between gap-2">
-                <View className="flex-1">
-                  <Text className="text-xs font-medium text-sky-600 dark:text-sky-400">Carbs</Text>
-                  <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                    {dailyTotals.carbs}g
-                  </Text>
+              <View className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800">
+                <View
+                  className={`h-full rounded-full ${
+                    isOverCalories
+                      ? 'bg-rose-600 dark:bg-rose-500'
+                      : 'bg-emerald-600 dark:bg-emerald-500'
+                  }`}
+                  style={{ width: `${caloriePercent}%` }}
+                />
+              </View>
+
+              <View className="mt-3.5 flex-row gap-3">
+                <View className="flex-1 gap-1">
+                  <View className="flex-row items-baseline justify-between">
+                    <Text className="text-[11px] font-semibold text-sky-600 dark:text-sky-400">
+                      Carbs
+                    </Text>
+                    <Text className="text-[11px] font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+                      {dailyTotals.carbs}
+                      <Text className="font-normal text-zinc-500 dark:text-zinc-400">
+                        /{carbsTarget}g
+                      </Text>
+                    </Text>
+                  </View>
+                  <View className="h-1 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800">
+                    <View
+                      className="h-full rounded-full bg-sky-500"
+                      style={{ width: `${carbsPercent}%` }}
+                    />
+                  </View>
                 </View>
-                <View className="flex-1 items-center">
-                  <Text className="text-xs font-medium text-violet-600 dark:text-violet-400">
-                    Protein
-                  </Text>
-                  <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                    {dailyTotals.protein}g
-                  </Text>
+
+                <View className="flex-1 gap-1">
+                  <View className="flex-row items-baseline justify-between">
+                    <Text className="text-[11px] font-semibold text-violet-600 dark:text-violet-400">
+                      Protein
+                    </Text>
+                    <Text className="text-[11px] font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+                      {dailyTotals.protein}
+                      <Text className="font-normal text-zinc-500 dark:text-zinc-400">
+                        /{proteinTarget}g
+                      </Text>
+                    </Text>
+                  </View>
+                  <View className="h-1 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800">
+                    <View
+                      className="h-full rounded-full bg-violet-500"
+                      style={{ width: `${proteinPercent}%` }}
+                    />
+                  </View>
                 </View>
-                <View className="flex-1 items-end">
-                  <Text className="text-xs font-medium text-amber-600 dark:text-amber-400">Fat</Text>
-                  <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                    {dailyTotals.fat}g
-                  </Text>
+
+                <View className="flex-1 gap-1">
+                  <View className="flex-row items-baseline justify-between">
+                    <Text className="text-[11px] font-semibold text-amber-600 dark:text-amber-400">
+                      Fat
+                    </Text>
+                    <Text className="text-[11px] font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+                      {dailyTotals.fat}
+                      <Text className="font-normal text-zinc-500 dark:text-zinc-400">
+                        /{fatTarget}g
+                      </Text>
+                    </Text>
+                  </View>
+                  <View className="h-1 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800">
+                    <View
+                      className="h-full rounded-full bg-amber-500"
+                      style={{ width: `${fatPercent}%` }}
+                    />
+                  </View>
                 </View>
               </View>
             </View>
