@@ -35,6 +35,8 @@ export function initDatabase(): void {
       protein_per_100g REAL NOT NULL,
       fat_per_100g REAL NOT NULL,
       is_recipe INTEGER NOT NULL DEFAULT 0,
+      default_portion_grams REAL NOT NULL DEFAULT 100,
+      servings REAL NOT NULL DEFAULT 1,
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
@@ -71,15 +73,17 @@ export function initDatabase(): void {
 
     CREATE TABLE IF NOT EXISTS user_goals (
       id INTEGER PRIMARY KEY CHECK (id = 1),
-      calorie_target INTEGER NOT NULL DEFAULT 2200,
+      calorie_target INTEGER NOT NULL DEFAULT 2000,
       carbs_target INTEGER NOT NULL DEFAULT 250,
       protein_target INTEGER NOT NULL DEFAULT 160,
       fat_target INTEGER NOT NULL DEFAULT 65,
-      water_target_ml INTEGER NOT NULL DEFAULT 2500,
+      water_target_ml INTEGER NOT NULL DEFAULT 2000,
       first_name TEXT NOT NULL DEFAULT 'Alex',
       last_name TEXT NOT NULL DEFAULT 'Morgan',
       avatar_uri TEXT,
-      theme_preference TEXT NOT NULL DEFAULT 'system' CHECK (theme_preference IN ('system', 'light', 'dark'))
+      theme_preference TEXT NOT NULL DEFAULT 'system' CHECK (theme_preference IN ('system', 'light', 'dark')),
+      meal_reminders_enabled INTEGER NOT NULL DEFAULT 1,
+      weight_reminders_enabled INTEGER NOT NULL DEFAULT 1
     );
 
     CREATE INDEX IF NOT EXISTS idx_diary_entries_date ON diary_entries(date);
@@ -87,21 +91,40 @@ export function initDatabase(): void {
     CREATE INDEX IF NOT EXISTS idx_water_logs_date ON water_logs(date);
   `);
 
-  // Ensure new profile & water columns exist on databases created before update_01.
-  const columns = db.getAllSync<{ name: string }>('PRAGMA table_info(user_goals)');
-  const columnNames = new Set(columns.map((col) => col.name));
+  const goalColumns = db.getAllSync<{ name: string }>('PRAGMA table_info(user_goals)');
+  const goalColumnNames = new Set(goalColumns.map((col) => col.name));
 
-  if (!columnNames.has('water_target_ml')) {
-    db.execSync('ALTER TABLE user_goals ADD COLUMN water_target_ml INTEGER NOT NULL DEFAULT 2500;');
+  if (!goalColumnNames.has('water_target_ml')) {
+    db.execSync('ALTER TABLE user_goals ADD COLUMN water_target_ml INTEGER NOT NULL DEFAULT 2000;');
   }
-  if (!columnNames.has('first_name')) {
+  if (!goalColumnNames.has('first_name')) {
     db.execSync("ALTER TABLE user_goals ADD COLUMN first_name TEXT NOT NULL DEFAULT 'Alex';");
   }
-  if (!columnNames.has('last_name')) {
+  if (!goalColumnNames.has('last_name')) {
     db.execSync("ALTER TABLE user_goals ADD COLUMN last_name TEXT NOT NULL DEFAULT 'Morgan';");
   }
-  if (!columnNames.has('avatar_uri')) {
+  if (!goalColumnNames.has('avatar_uri')) {
     db.execSync('ALTER TABLE user_goals ADD COLUMN avatar_uri TEXT;');
+  }
+  if (!goalColumnNames.has('meal_reminders_enabled')) {
+    db.execSync(
+      'ALTER TABLE user_goals ADD COLUMN meal_reminders_enabled INTEGER NOT NULL DEFAULT 1;'
+    );
+  }
+  if (!goalColumnNames.has('weight_reminders_enabled')) {
+    db.execSync(
+      'ALTER TABLE user_goals ADD COLUMN weight_reminders_enabled INTEGER NOT NULL DEFAULT 1;'
+    );
+  }
+
+  const foodColumns = db.getAllSync<{ name: string }>('PRAGMA table_info(foods)');
+  const foodColumnNames = new Set(foodColumns.map((col) => col.name));
+
+  if (!foodColumnNames.has('default_portion_grams')) {
+    db.execSync('ALTER TABLE foods ADD COLUMN default_portion_grams REAL NOT NULL DEFAULT 100;');
+  }
+  if (!foodColumnNames.has('servings')) {
+    db.execSync('ALTER TABLE foods ADD COLUMN servings REAL NOT NULL DEFAULT 1;');
   }
 
   db.execSync(`
@@ -115,8 +138,10 @@ export function initDatabase(): void {
       first_name,
       last_name,
       avatar_uri,
-      theme_preference
-    ) VALUES (1, 2200, 250, 160, 65, 2500, 'Alex', 'Morgan', NULL, 'system');
+      theme_preference,
+      meal_reminders_enabled,
+      weight_reminders_enabled
+    ) VALUES (1, 2000, 250, 160, 65, 2000, 'Alex', 'Morgan', NULL, 'system', 1, 1);
   `);
 
   isInitialized = true;

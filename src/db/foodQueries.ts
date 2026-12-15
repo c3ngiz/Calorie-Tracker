@@ -7,6 +7,7 @@ export interface CreateFoodInput {
   carbsPer100g: number;
   proteinPer100g: number;
   fatPer100g: number;
+  defaultPortionGrams?: number;
 }
 
 export interface DeleteFoodResult {
@@ -34,6 +35,43 @@ export function getAllFoods(searchQuery?: string): Food[] {
 }
 
 /**
+ * Fetches foods ordered by most recently logged in diary_entries, falling back to newest created.
+ */
+export function getRecentFoods(searchQuery?: string, limit = 15): Food[] {
+  const db = getDatabase();
+  const trimmed = searchQuery?.trim() ?? '';
+
+  if (trimmed.length > 0) {
+    return db.getAllSync<Food>(
+      `SELECT f.*
+       FROM foods f
+       LEFT JOIN (
+         SELECT food_id, MAX(id) AS last_log_id
+         FROM diary_entries
+         GROUP BY food_id
+       ) recent ON recent.food_id = f.id
+       WHERE f.name LIKE ?
+       ORDER BY recent.last_log_id DESC, f.id DESC
+       LIMIT ?`,
+      [`%${trimmed}%`, limit]
+    );
+  }
+
+  return db.getAllSync<Food>(
+    `SELECT f.*
+     FROM foods f
+     LEFT JOIN (
+       SELECT food_id, MAX(id) AS last_log_id
+       FROM diary_entries
+       GROUP BY food_id
+     ) recent ON recent.food_id = f.id
+     ORDER BY recent.last_log_id DESC, f.id DESC
+     LIMIT ?`,
+    [limit]
+  );
+}
+
+/**
  * Fetches a single food or recipe by ID.
  */
 export function getFoodById(id: number): Food | null {
@@ -51,10 +89,13 @@ export function createFood(input: CreateFoodInput): number {
     throw new Error('Food name is required.');
   }
 
+  const portionGrams =
+    input.defaultPortionGrams && input.defaultPortionGrams > 0 ? input.defaultPortionGrams : 100;
+
   const result = db.runSync(
-    `INSERT INTO foods (name, carbs_per_100g, protein_per_100g, fat_per_100g, is_recipe)
-     VALUES (?, ?, ?, ?, 0)`,
-    [name, input.carbsPer100g, input.proteinPer100g, input.fatPer100g]
+    `INSERT INTO foods (name, carbs_per_100g, protein_per_100g, fat_per_100g, is_recipe, default_portion_grams, servings)
+     VALUES (?, ?, ?, ?, 0, ?, 1)`,
+    [name, input.carbsPer100g, input.proteinPer100g, input.fatPer100g, portionGrams]
   );
 
   return result.lastInsertRowId;
@@ -65,7 +106,8 @@ export function createFood(input: CreateFoodInput): number {
  */
 export function createRecipe(
   name: string,
-  ingredients: ReadonlyArray<RecipeIngredientInput>
+  ingredients: ReadonlyArray<RecipeIngredientInput>,
+  servings = 1
 ): number {
   const trimmedName = name.trim();
   if (!trimmedName) {
@@ -77,19 +119,23 @@ export function createRecipe(
     throw new Error('Add at least one ingredient with weight greater than 0g.');
   }
 
+  const safeServings = Number.isFinite(servings) && servings > 0 ? servings : 1;
   const normalized = normalizeRecipeTo100g(validIngredients);
+  const perServingGrams = Math.max(1, normalized.totalGrams / safeServings);
   const db = getDatabase();
   let recipeFoodId = 0;
 
   db.withTransactionSync(() => {
     const foodRes = db.runSync(
-      `INSERT INTO foods (name, carbs_per_100g, protein_per_100g, fat_per_100g, is_recipe)
-       VALUES (?, ?, ?, ?, 1)`,
+      `INSERT INTO foods (name, carbs_per_100g, protein_per_100g, fat_per_100g, is_recipe, default_portion_grams, servings)
+       VALUES (?, ?, ?, ?, 1, ?, ?)`,
       [
         trimmedName,
         normalized.per100g.carbs_per_100g,
         normalized.per100g.protein_per_100g,
         normalized.per100g.fat_per_100g,
+        perServingGrams,
+        safeServings,
       ]
     );
 
@@ -121,7 +167,8 @@ export function getRecipeDetails(recipeFoodId: number): RecipeIngredientWithFood
        f.name AS ingredient_name,
        f.carbs_per_100g,
        f.protein_per_100g,
-       f.fat_per_100g
+       f.fat_per_100g,
+       COALESCE(f.default_portion_grams, 100) AS default_portion_grams
      FROM recipe_ingredients ri
      INNER JOIN foods f ON ri.ingredient_food_id = f.id
      WHERE ri.recipe_food_id = ?

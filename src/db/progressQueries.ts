@@ -1,9 +1,12 @@
 import { getDatabase } from '@/db/database';
 import type {
   DailyCalorieSummary,
+  DiaryEntry,
   DiaryEntryWithFood,
+  Food,
   ThemePreference,
   UserGoals,
+  WaterLog,
   WeightLog,
 } from '@/types/models';
 import { getTodayISO, shiftDateISO } from '@/utils/date';
@@ -11,15 +14,17 @@ import { calculateMacrosForPortion, sumMacros } from '@/utils/macros';
 
 const DEFAULT_GOALS: UserGoals = {
   id: 1,
-  calorie_target: 2200,
+  calorie_target: 2000,
   carbs_target: 250,
   protein_target: 160,
   fat_target: 65,
-  water_target_ml: 2500,
+  water_target_ml: 2000,
   first_name: 'Alex',
   last_name: 'Morgan',
   avatar_uri: null,
   theme_preference: 'system',
+  meal_reminders_enabled: 1,
+  weight_reminders_enabled: 1,
 };
 
 /**
@@ -141,7 +146,15 @@ export function upsertWeightLog(date: string, weightKg: number): void {
 export function getUserGoals(): UserGoals {
   const db = getDatabase();
   const row = db.getFirstSync<UserGoals>('SELECT * FROM user_goals WHERE id = 1');
-  return row ?? DEFAULT_GOALS;
+  if (!row) {
+    return DEFAULT_GOALS;
+  }
+  return {
+    ...DEFAULT_GOALS,
+    ...row,
+    meal_reminders_enabled: row.meal_reminders_enabled ?? 1,
+    weight_reminders_enabled: row.weight_reminders_enabled ?? 1,
+  };
 }
 
 export interface UpdateUserGoalsInput {
@@ -154,6 +167,8 @@ export interface UpdateUserGoalsInput {
   last_name?: string;
   avatar_uri?: string | null;
   theme_preference?: ThemePreference;
+  meal_reminders_enabled?: number;
+  weight_reminders_enabled?: number;
 }
 
 /**
@@ -172,6 +187,10 @@ export function updateUserGoals(input: UpdateUserGoalsInput): UserGoals {
     last_name: input.last_name ?? current.last_name,
     avatar_uri: input.avatar_uri !== undefined ? input.avatar_uri : current.avatar_uri,
     theme_preference: input.theme_preference ?? current.theme_preference,
+    meal_reminders_enabled:
+      input.meal_reminders_enabled ?? current.meal_reminders_enabled,
+    weight_reminders_enabled:
+      input.weight_reminders_enabled ?? current.weight_reminders_enabled,
   };
 
   const db = getDatabase();
@@ -185,7 +204,9 @@ export function updateUserGoals(input: UpdateUserGoalsInput): UserGoals {
          first_name = ?,
          last_name = ?,
          avatar_uri = ?,
-         theme_preference = ?
+         theme_preference = ?,
+         meal_reminders_enabled = ?,
+         weight_reminders_enabled = ?
      WHERE id = 1`,
     [
       next.calorie_target,
@@ -197,6 +218,8 @@ export function updateUserGoals(input: UpdateUserGoalsInput): UserGoals {
       next.last_name,
       next.avatar_uri,
       next.theme_preference,
+      next.meal_reminders_enabled,
+      next.weight_reminders_enabled,
     ]
   );
 
@@ -237,4 +260,20 @@ export function setWaterForDate(date: string, amountMl: number): void {
      ON CONFLICT(date) DO UPDATE SET amount_ml = excluded.amount_ml`,
     [date, clamped]
   );
+}
+
+/**
+ * Builds an offline JSON snapshot of all tracking tables for local export/backup.
+ */
+export function exportTrackingSnapshot(): string {
+  const db = getDatabase();
+  const snapshot = {
+    exported_at: new Date().toISOString(),
+    goals: getUserGoals(),
+    foods: db.getAllSync<Food>('SELECT * FROM foods ORDER BY id ASC'),
+    diary_entries: db.getAllSync<DiaryEntry>('SELECT * FROM diary_entries ORDER BY date ASC, id ASC'),
+    weight_logs: db.getAllSync<WeightLog>('SELECT * FROM weight_logs ORDER BY date ASC'),
+    water_logs: db.getAllSync<WaterLog>('SELECT * FROM water_logs ORDER BY date ASC'),
+  };
+  return JSON.stringify(snapshot, null, 2);
 }

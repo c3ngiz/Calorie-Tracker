@@ -11,7 +11,7 @@ interface ScreenWrapperProps {
 }
 
 /**
- * Neutral SafeAreaView wrapper enforcing canvas background at the base z-index layer (z-0).
+ * SafeAreaView wrapper enforcing the Figma canvas background (#FCFCFE / #0B0E17) at base layer.
  */
 export function ScreenWrapper({
   children,
@@ -22,7 +22,7 @@ export function ScreenWrapper({
   return (
     <SafeAreaView
       edges={edges}
-      className={`flex-1 bg-zinc-50 dark:bg-zinc-950 ${Z_CLASS.base} ${className}`.trim()}
+      className={`flex-1 bg-[#FCFCFE] dark:bg-[#0B0E17] ${Z_CLASS.base} ${className}`.trim()}
       style={[getLayerStyle('base'), style]}
     >
       {children}

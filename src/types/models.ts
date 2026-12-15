@@ -18,6 +18,8 @@ export interface Food {
   protein_per_100g: number;
   fat_per_100g: number;
   is_recipe: number;
+  default_portion_grams: number;
+  servings: number;
   created_at: string;
 }
 
@@ -33,6 +35,7 @@ export interface RecipeIngredientWithFood extends RecipeIngredient {
   carbs_per_100g: number;
   protein_per_100g: number;
   fat_per_100g: number;
+  default_portion_grams: number;
 }
 
 export interface DiaryEntry {
@@ -75,6 +78,8 @@ export interface UserGoals {
   last_name: string;
   avatar_uri: string | null;
   theme_preference: ThemePreference;
+  meal_reminders_enabled: number;
+  weight_reminders_enabled: number;
 }
 
 export interface MacroBreakdown {

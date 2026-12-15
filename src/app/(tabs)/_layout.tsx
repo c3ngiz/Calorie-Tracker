@@ -1,68 +1,120 @@
 import { Tabs } from 'expo-router';
-import { BookOpen, Home, SlidersHorizontal, TrendingUp } from 'lucide-react-native';
+import { Calendar, Home, MoreHorizontal, TrendingUp } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, Text, View } from 'react-native';
 
 import { getThemeColors } from '@/constants/theme';
 import { Z_ELEVATION, Z_INDEX } from '@/constants/zIndex';
 
-export default function TabsLayout() {
+type TabBarProps = Parameters<NonNullable<React.ComponentProps<typeof Tabs>['tabBar']>>[0];
+
+const TAB_CONFIG: Record<string, { label: string }> = {
+  index: { label: 'Dashboard' },
+  diary: { label: 'Diary' },
+  progress: { label: 'Progress' },
+  more: { label: 'More' },
+};
+
+function renderTabIcon(routeName: string, color: string) {
+  switch (routeName) {
+    case 'index':
+      return <Home size={19} color={color} strokeWidth={2} />;
+    case 'diary':
+      return <Calendar size={19} color={color} strokeWidth={2} />;
+    case 'progress':
+      return <TrendingUp size={19} color={color} strokeWidth={2} />;
+    default:
+      return <MoreHorizontal size={19} color={color} strokeWidth={2} />;
+  }
+}
+
+function PillTabBar({ state, emitter, navigateToTab, insets }: TabBarProps) {
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
-  const insets = useSafeAreaInsets();
   const bottomPadding = Math.max(insets.bottom, 10);
 
   return (
-    <Tabs
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: colors.tabBarActive,
-        tabBarInactiveTintColor: colors.tabBarInactive,
-        tabBarStyle: {
-          backgroundColor: colors.tabBarBg,
-          borderTopColor: colors.tabBarBorder,
-          borderTopWidth: 1,
-          zIndex: Z_INDEX.fab,
-          elevation: Z_ELEVATION.fab,
-          height: 58 + bottomPadding,
-          paddingBottom: bottomPadding,
-          paddingTop: 8,
-        },
-        tabBarLabelStyle: {
-          fontSize: 11,
-          fontWeight: '600',
-        },
+    <View
+      style={{
+        backgroundColor: colors.tabBarBg,
+        borderTopColor: colors.tabBarBorder,
+        borderTopWidth: 1,
+        paddingBottom: bottomPadding,
+        paddingTop: 6,
+        paddingHorizontal: 13,
+        zIndex: Z_INDEX.fab,
+        elevation: Z_ELEVATION.fab,
       }}
     >
-      <Tabs.Screen
-        name="index"
-        options={{
-          title: 'Dashboard',
-          tabBarIcon: ({ color, size }) => <Home color={color} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="diary"
-        options={{
-          title: 'Diary',
-          tabBarIcon: ({ color, size }) => <BookOpen color={color} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="progress"
-        options={{
-          title: 'Progress',
-          tabBarIcon: ({ color, size }) => <TrendingUp color={color} size={size} />,
-        }}
-      />
-      <Tabs.Screen
-        name="more"
-        options={{
-          title: 'More',
-          tabBarIcon: ({ color, size }) => <SlidersHorizontal color={color} size={size} />,
-        }}
-      />
+      <View className="flex-row items-center gap-1">
+        {state.routes.map((route, index) => {
+          const isFocused = state.index === index;
+          const config = TAB_CONFIG[route.name] ?? { label: route.name };
+          const tint = isFocused ? colors.tabBarActive : colors.tabBarInactive;
+
+          const onPress = () => {
+            const event = emitter.emit({
+              type: 'tabPress',
+              target: route.key,
+              canPreventDefault: true,
+            });
+            if (!isFocused && !event.defaultPrevented) {
+              navigateToTab(route.key);
+            }
+          };
+
+          const onLongPress = () => {
+            emitter.emit({
+              type: 'tabLongPress',
+              target: route.key,
+            });
+          };
+
+          return (
+            <Pressable
+              key={route.key}
+              accessibilityRole="button"
+              accessibilityState={isFocused ? { selected: true } : {}}
+              accessibilityLabel={config.label}
+              onPress={onPress}
+              onLongPress={onLongPress}
+              style={{
+                flex: 1,
+                height: 46,
+                borderRadius: 14,
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 3,
+                backgroundColor: isFocused ? colors.tabBarActiveBg : 'transparent',
+              }}
+            >
+              {renderTabIcon(route.name, tint)}
+              <Text
+                style={{
+                  fontSize: 10,
+                  fontWeight: isFocused ? '700' : '500',
+                  color: tint,
+                }}
+                numberOfLines={1}
+              >
+                {config.label}
+              </Text>
+            </Pressable>
+          );
+        })}
+      </View>
+    </View>
+  );
+}
+
+export default function TabsLayout() {
+  return (
+    <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <PillTabBar {...props} />}>
+      <Tabs.Screen name="index" options={{ title: 'Dashboard' }} />
+      <Tabs.Screen name="diary" options={{ title: 'Diary' }} />
+      <Tabs.Screen name="progress" options={{ title: 'Progress' }} />
+      <Tabs.Screen name="more" options={{ title: 'More' }} />
     </Tabs>
   );
 }

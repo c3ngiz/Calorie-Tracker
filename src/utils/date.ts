@@ -1,7 +1,18 @@
 import type { CalendarGridCell, MealType } from '@/types/models';
 
 const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const FULL_WEEKDAYS = [
+  'Sunday',
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+] as const;
+const SINGLE_WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
 const MON_FIRST_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+const MON_FIRST_SINGLE_WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 const FULL_MONTHS = [
   'January',
   'February',
@@ -79,6 +90,26 @@ export function shiftDateISO(dateStr: string, deltaDays: number): string {
 }
 
 /**
+ * Formats a YYYY-MM-DD date for Dashboard header (e.g., "Tuesday, 15 Dec").
+ */
+export function formatDashboardDate(dateStr: string): string {
+  const d = parseDateISO(dateStr);
+  const weekday = FULL_WEEKDAYS[d.getDay()];
+  const month = SHORT_MONTHS[d.getMonth()];
+  return `${weekday}, ${d.getDate()} ${month}`;
+}
+
+/**
+ * Formats a YYYY-MM-DD date for the Diary selector pill (e.g., "Tue, 15 Dec 2026").
+ */
+export function formatDiaryPillDate(dateStr: string): string {
+  const d = parseDateISO(dateStr);
+  const weekday = SHORT_WEEKDAYS[d.getDay()];
+  const month = SHORT_MONTHS[d.getMonth()];
+  return `${weekday}, ${d.getDate()} ${month} ${d.getFullYear()}`;
+}
+
+/**
  * Formats a YYYY-MM-DD date for Diary headers (Today / Yesterday / Tomorrow / Mon, Dec 15).
  */
 export function formatDisplayDate(dateStr: string, todayISO = getTodayISO()): string {
@@ -116,6 +147,24 @@ export function formatDateSubtitle(dateStr: string, todayISO = getTodayISO()): s
 }
 
 /**
+ * Formats a SQLite timestamp (`YYYY-MM-DD HH:MM:SS` UTC or ISO) into local `HH:MM`.
+ */
+export function formatEntryTime(createdAt: string): string {
+  if (!createdAt) {
+    return '';
+  }
+  const normalized = createdAt.includes('T')
+    ? createdAt
+    : `${createdAt.replace(' ', 'T')}Z`;
+  const parsed = new Date(normalized);
+  if (Number.isNaN(parsed.getTime())) {
+    const timePart = createdAt.split(' ')[1];
+    return timePart ? timePart.slice(0, 5) : '';
+  }
+  return `${pad2(parsed.getHours())}:${pad2(parsed.getMinutes())}`;
+}
+
+/**
  * Formats a YYYY-MM-DD string into a compact chart label like "12/15".
  */
 export function formatShortChartDate(dateStr: string): string {
@@ -124,6 +173,14 @@ export function formatShortChartDate(dateStr: string): string {
     return dateStr;
   }
   return `${Number(parts[1])}/${Number(parts[2])}`;
+}
+
+/**
+ * Returns the single-letter weekday label (`M`, `T`, `W`, `T`, `F`, `S`, `S`) for charts.
+ */
+export function getSingleWeekdayLetter(dateStr: string): string {
+  const d = parseDateISO(dateStr);
+  return SINGLE_WEEKDAYS[d.getDay()];
 }
 
 /**
@@ -192,7 +249,18 @@ export function getWeekDatesISO(referenceDateISO = getTodayISO()): string[] {
 }
 
 /**
- * Returns the short Monday-first weekday label (Mon..Sun) for a YYYY-MM-DD date string.
+ * Returns the rolling `count` YYYY-MM-DD dates ending on `endDateISO` (oldest -> newest).
+ */
+export function getRollingDatesISO(endDateISO = getTodayISO(), count = 7): string[] {
+  const dates: string[] = [];
+  for (let offset = -(count - 1); offset <= 0; offset += 1) {
+    dates.push(shiftDateISO(endDateISO, offset));
+  }
+  return dates;
+}
+
+/**
+ * Returns the short weekday label (Sun..Sat) for a YYYY-MM-DD date string.
  */
 export function getWeekdayShort(dateStr: string): string {
   const d = parseDateISO(dateStr);
@@ -250,4 +318,4 @@ export function getMonthCalendarGrid(monthAnchorISO: string): CalendarGridCell[]
   return grid;
 }
 
-export { MON_FIRST_WEEKDAYS };
+export { MON_FIRST_SINGLE_WEEKDAYS, MON_FIRST_WEEKDAYS };
