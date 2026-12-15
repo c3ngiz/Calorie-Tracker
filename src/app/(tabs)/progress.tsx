@@ -1,13 +1,15 @@
 import { useFocusEffect } from 'expo-router';
+import { Plus, X } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { FormContainer } from '@/components/FormContainer';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { SimpleChart } from '@/components/SimpleChart';
 import { StyledInput } from '@/components/StyledInput';
 import { UI_CLASSES, getThemeColors } from '@/constants/theme';
+import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
 import {
   getDailyCalorieHistory,
   getUserGoals,
@@ -15,31 +17,38 @@ import {
   upsertWeightLog,
 } from '@/db/progressQueries';
 import type { DailyCalorieSummary, UserGoals, WeightLog } from '@/types/models';
-import { formatShortChartDate, getTodayISO } from '@/utils/date';
+import {
+  formatDashboardDate,
+  formatShortChartDate,
+  getSingleWeekdayLetter,
+  getTodayISO,
+} from '@/utils/date';
 import { parseNumericInput, roundMacro } from '@/utils/macros';
 
-type TimeframeOption = '7D' | '30D' | 'All';
+type TimeframeOption = '7d' | '30d' | '90d';
 
-const TIMEFRAME_DAYS: Record<TimeframeOption, number | undefined> = {
-  '7D': 7,
-  '30D': 30,
-  All: undefined,
-};
+const TIMEFRAME_ITEMS: ReadonlyArray<{ key: TimeframeOption; label: string; days: number }> = [
+  { key: '7d', label: '7 days', days: 7 },
+  { key: '30d', label: '30 days', days: 30 },
+  { key: '90d', label: '90 days', days: 90 },
+];
 
 export default function ProgressScreen() {
+  const insets = useSafeAreaInsets();
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
 
-  const [timeframe, setTimeframe] = useState<TimeframeOption>('7D');
+  const [timeframe, setTimeframe] = useState<TimeframeOption>('7d');
   const [calorieHistory, setCalorieHistory] = useState<DailyCalorieSummary[]>([]);
   const [weightLogs, setWeightLogs] = useState<WeightLog[]>([]);
   const [goals, setGoals] = useState<UserGoals | null>(null);
+
+  const [weightModalOpen, setWeightModalOpen] = useState(false);
   const [weightText, setWeightText] = useState('');
   const [weightError, setWeightError] = useState<string | null>(null);
-  const [weightSaved, setWeightSaved] = useState(false);
 
   const loadProgress = useCallback(() => {
-    const daysLimit = TIMEFRAME_DAYS[timeframe];
+    const daysLimit = TIMEFRAME_ITEMS.find((t) => t.key === timeframe)?.days ?? 7;
     const loadedCalories = getDailyCalorieHistory(daysLimit);
     const loadedWeights = getWeightLogs(daysLimit);
     const loadedGoals = getUserGoals();
@@ -51,7 +60,9 @@ export default function ProgressScreen() {
     const todayISO = getTodayISO();
     const todayEntry = loadedWeights.find((entry) => entry.date === todayISO);
     if (todayEntry) {
-      setWeightText((prev) => (prev.trim() === '' ? String(todayEntry.weight_kg) : prev));
+      setWeightText(String(todayEntry.weight_kg));
+    } else if (loadedWeights.length > 0) {
+      setWeightText(String(loadedWeights[loadedWeights.length - 1].weight_kg));
     }
   }, [timeframe]);
 
@@ -70,27 +81,32 @@ export default function ProgressScreen() {
 
     setWeightError(null);
     upsertWeightLog(getTodayISO(), roundMacro(parsedWeight, 1));
+    setWeightModalOpen(false);
     loadProgress();
-    setWeightSaved(true);
-    setTimeout(() => setWeightSaved(false), 1800);
   };
 
   const calorieChartData = useMemo(
     () =>
       calorieHistory.map((item) => ({
-        label: formatShortChartDate(item.date),
+        label:
+          timeframe === '7d'
+            ? getSingleWeekdayLetter(item.date)
+            : formatShortChartDate(item.date),
         value: item.calories,
       })),
-    [calorieHistory]
+    [calorieHistory, timeframe]
   );
 
   const weightChartData = useMemo(
     () =>
       weightLogs.map((item) => ({
-        label: formatShortChartDate(item.date),
+        label:
+          timeframe === '7d'
+            ? getSingleWeekdayLetter(item.date)
+            : formatShortChartDate(item.date),
         value: item.weight_kg,
       })),
-    [weightLogs]
+    [weightLogs, timeframe]
   );
 
   const averageCalories = useMemo(() => {
@@ -101,125 +117,213 @@ export default function ProgressScreen() {
     return Math.round(sum / calorieHistory.length);
   }, [calorieHistory]);
 
-  const weightSubtitle = useMemo(() => {
+  const latestWeight =
+    weightLogs.length > 0 ? weightLogs[weightLogs.length - 1].weight_kg : null;
+
+  const weightDeltaBadge = useMemo(() => {
     if (weightLogs.length === 0) {
-      return undefined;
+      return 'No entries yet';
     }
-    const latest = weightLogs[weightLogs.length - 1];
     if (weightLogs.length === 1) {
-      return `Latest: ${latest.weight_kg.toFixed(1)} kg`;
+      return 'First weigh-in';
     }
     const first = weightLogs[0];
+    const latest = weightLogs[weightLogs.length - 1];
     const diff = roundMacro(latest.weight_kg - first.weight_kg, 1);
-    const sign = diff > 0 ? '+' : '';
-    return `${latest.weight_kg.toFixed(1)} kg (${sign}${diff.toFixed(1)} kg)`;
-  }, [weightLogs]);
+    const formatted =
+      diff < 0 ? `−${Math.abs(diff).toFixed(1)}` : diff > 0 ? `+${diff.toFixed(1)}` : '0.0';
+    const suffix = timeframe === '7d' ? 'this week' : `in ${timeframe}`;
+    return `${formatted} kg ${suffix}`;
+  }, [weightLogs, timeframe]);
 
-  const calorieTarget = goals?.calorie_target ?? 2200;
+  const calorieTarget = goals?.calorie_target ?? 2000;
 
   return (
     <ScreenWrapper>
-      <FormContainer contentClassName="px-4 pt-4 pb-10 gap-4">
-        <View className="flex-row items-center justify-between gap-3 pt-1">
-          <View>
-            <Text className="text-2xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              Progress
-            </Text>
-            <Text className="mt-0.5 text-sm text-zinc-500 dark:text-zinc-400">
-              Calorie intake & weight trends
-            </Text>
-          </View>
+      <ScrollView
+        className="flex-1"
+        contentContainerStyle={{ flexGrow: 1 }}
+        showsVerticalScrollIndicator={false}
+      >
+        <View className="flex-1 justify-between gap-4 px-5 pt-3 pb-4">
+          <View className="gap-3">
+            <View className="gap-1.5">
+              <Text className="text-[10px] font-bold tracking-[1.35px] text-[#575F70] uppercase dark:text-slate-400">
+                YOUR TRENDS
+              </Text>
+              <Text className="text-[40px] leading-[44px] font-semibold tracking-tight text-[#141822] dark:text-slate-50">
+                Progress
+              </Text>
+              <Text className="text-[14px] text-[#575F70] dark:text-slate-400">
+                See calorie intake and body weight side by side.
+              </Text>
+            </View>
 
-          <View className="flex-row rounded-xl bg-zinc-200/70 p-1 dark:bg-zinc-900">
-            {(['7D', '30D', 'All'] as const).map((option) => {
-              const active = timeframe === option;
-              return (
-                <Pressable
-                  key={option}
-                  onPress={() => setTimeframe(option)}
-                  className={`rounded-lg px-3 py-1.5 ${
-                    active ? 'bg-white dark:bg-zinc-800' : ''
-                  }`}
-                >
-                  <Text
-                    className={`text-xs font-bold ${
+            <View className="flex-row items-center gap-2">
+              {TIMEFRAME_ITEMS.map((option) => {
+                const active = timeframe === option.key;
+                return (
+                  <Pressable
+                    key={option.key}
+                    onPress={() => setTimeframe(option.key)}
+                    className={`flex-1 items-center justify-center rounded-[12px] py-2.5 ${
                       active
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-zinc-600 dark:text-zinc-400'
+                        ? 'bg-[#2954E8] dark:bg-[#4F75FF]'
+                        : 'border border-[#E8EBF2] bg-white dark:border-[#252D40] dark:bg-[#141824]'
                     }`}
                   >
-                    {option}
+                    <Text
+                      className={`text-[12px] font-semibold ${
+                        active ? 'text-white' : 'text-[#575F70] dark:text-slate-300'
+                      }`}
+                    >
+                      {option.label}
+                    </Text>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+
+          <View className={`gap-2.5 rounded-[20px] p-4 ${UI_CLASSES.card}`}>
+            <Text className="text-[10px] font-bold tracking-[1.35px] text-[#575F70] uppercase dark:text-slate-400">
+              CALORIE INTAKE
+            </Text>
+
+            <View className="flex-row items-baseline justify-between gap-2">
+              <View className="flex-row items-baseline gap-1.5">
+                <Text className="text-[34px] leading-[38px] font-semibold tracking-tight text-[#141822] tabular-nums dark:text-slate-50">
+                  {averageCalories.toLocaleString('en-US')}
+                </Text>
+                <Text className="text-[12px] font-medium text-[#575F70] dark:text-slate-400">
+                  kcal / day
+                </Text>
+              </View>
+
+              <Text className="text-[11px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
+                Goal: {calorieTarget.toLocaleString('en-US')} kcal
+              </Text>
+            </View>
+
+            <SimpleChart
+              type="bar"
+              data={calorieChartData}
+              targetValue={calorieTarget}
+              emptyMessage="Log meals in Diary to see your calorie trend."
+            />
+          </View>
+
+          <View className="gap-3">
+            <View className={`gap-2.5 rounded-[20px] p-4 ${UI_CLASSES.card}`}>
+              <Text className="text-[10px] font-bold tracking-[1.35px] text-[#575F70] uppercase dark:text-slate-400">
+                BODY WEIGHT
+              </Text>
+
+              <View className="flex-row items-center justify-between gap-2">
+                <View className="flex-row items-baseline gap-1.5">
+                  <Text className="text-[34px] leading-[38px] font-semibold tracking-tight text-[#141822] tabular-nums dark:text-slate-50">
+                    {latestWeight !== null ? latestWeight.toFixed(1) : '--'}
                   </Text>
-                </Pressable>
-              );
-            })}
+                  <Text className="text-[12px] font-semibold text-[#575F70] dark:text-slate-400">
+                    kg
+                  </Text>
+                </View>
+
+                <View className="rounded-full bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#2954E8]/20">
+                  <Text className="text-[10px] font-bold text-[#141822] tabular-nums dark:text-slate-100">
+                    {weightDeltaBadge}
+                  </Text>
+                </View>
+              </View>
+
+              <SimpleChart
+                type="line"
+                data={weightChartData}
+                emptyMessage="Tap + Log weight below to start tracking."
+              />
+            </View>
+
+            <Pressable
+              onPress={() => {
+                setWeightError(null);
+                setWeightModalOpen(true);
+              }}
+              className="flex-row items-center justify-center gap-2 rounded-[15px] bg-[#2954E8] py-3.5 active:opacity-90 dark:bg-[#4F75FF]"
+            >
+              <Plus size={18} color="#FFFFFF" strokeWidth={2.3} />
+              <Text className="text-[14px] font-semibold text-white">Log weight</Text>
+            </Pressable>
           </View>
         </View>
+      </ScrollView>
 
-        <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
-          <View className="flex-row items-center justify-between">
-            <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              Log Today&apos;s Weight
-            </Text>
-            <Text className="text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-              {getTodayISO()}
-            </Text>
-          </View>
+      <Modal
+        visible={weightModalOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setWeightModalOpen(false)}
+      >
+        <View className="flex-1 justify-end">
+          <Pressable
+            onPress={() => setWeightModalOpen(false)}
+            className={`absolute inset-0 ${Z_CLASS.backdrop}`}
+            style={[getLayerStyle('backdrop'), { backgroundColor: colors.backdrop }]}
+          />
 
-          <View className="flex-row items-center gap-3">
+          <View
+            className={`rounded-t-[23px] bg-white px-5 pt-3.5 dark:bg-[#141824] ${Z_CLASS.modal}`}
+            style={[getLayerStyle('modal'), { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
+          >
+            <View className="mb-3 items-center">
+              <View className="h-1 w-8 rounded-full bg-[#C5CDDC] dark:bg-slate-600" />
+            </View>
+
+            <View className="mb-1 flex-row items-center justify-between">
+              <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+                Log weight
+              </Text>
+              <Pressable
+                onPress={() => setWeightModalOpen(false)}
+                hitSlop={8}
+                className="h-[36px] w-[36px] items-center justify-center rounded-[12px] bg-[#F2F4F8] dark:bg-[#1D2333]"
+              >
+                <X size={17} color={colors.textPrimary} />
+              </Pressable>
+            </View>
+
+            <Text className="mb-4 text-[13px] font-medium text-[#575F70] dark:text-slate-400">
+              {formatDashboardDate(getTodayISO())}
+            </Text>
+
             <StyledInput
+              label="Body weight"
               value={weightText}
               onChangeText={(text) => {
                 setWeightText(text);
                 setWeightError(null);
               }}
-              placeholder="e.g., 74.5"
+              placeholder="e.g., 72.4"
               keyboardType="decimal-pad"
               suffix="kg"
               tabular
-              containerClassName="flex-1"
+              autoFocus
             />
+
+            {weightError ? (
+              <Text className="mt-2 text-[12px] font-medium text-rose-600 dark:text-rose-400">
+                {weightError}
+              </Text>
+            ) : null}
 
             <Pressable
               onPress={handleSaveWeight}
-              className="rounded-xl bg-emerald-600 px-5 py-3 active:opacity-90 dark:bg-emerald-500"
+              className="mt-4 h-[48px] items-center justify-center rounded-[14px] bg-[#2954E8] active:opacity-90 dark:bg-[#4F75FF]"
             >
-              <Text className="text-sm font-semibold text-white dark:text-zinc-950">
-                {weightSaved ? 'Saved' : 'Save'}
-              </Text>
+              <Text className="text-[14px] font-bold text-white">Save weight</Text>
             </Pressable>
           </View>
-
-          {weightError ? (
-            <Text className="text-xs font-medium text-rose-600 dark:text-rose-400">
-              {weightError}
-            </Text>
-          ) : null}
         </View>
-
-        <SimpleChart
-          title="Calorie History"
-          subtitle={
-            calorieHistory.length > 0
-              ? `Avg ${averageCalories} / ${calorieTarget} kcal`
-              : `Target ${calorieTarget} kcal`
-          }
-          type="bar"
-          data={calorieChartData}
-          targetValue={calorieTarget}
-          accentColor={colors.emerald}
-          emptyMessage="Log meals in Diary to see your calorie history."
-        />
-
-        <SimpleChart
-          title="Weight Trend"
-          subtitle={weightSubtitle}
-          type="line"
-          data={weightChartData}
-          accentColor={colors.carbs}
-          emptyMessage="Save daily weights above to track your trend."
-        />
-      </FormContainer>
+      </Modal>
     </ScreenWrapper>
   );
 }

@@ -3,7 +3,7 @@ import React, { useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { BarChart, LineChart } from 'react-native-gifted-charts';
 
-import { UI_CLASSES, getThemeColors } from '@/constants/theme';
+import { getThemeColors } from '@/constants/theme';
 
 export interface ChartDatum {
   label: string;
@@ -11,40 +11,33 @@ export interface ChartDatum {
 }
 
 interface SimpleChartProps {
-  title: string;
-  subtitle?: string;
   type: 'bar' | 'line';
   data: ReadonlyArray<ChartDatum>;
   emptyMessage?: string;
   targetValue?: number;
-  accentColor?: string;
 }
 
 /**
- * Theme-aware chart wrapper around react-native-gifted-charts adapting to Light and Dark mode.
+ * Figma-styled chart wrapper around react-native-gifted-charts with cobalt accenting.
  */
 export function SimpleChart({
-  title,
-  subtitle,
   type,
   data,
   emptyMessage = 'No data logged for this timeframe yet.',
   targetValue,
-  accentColor,
 }: SimpleChartProps) {
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
-  const [containerWidth, setContainerWidth] = useState(280);
+  const [containerWidth, setContainerWidth] = useState(310);
 
-  const primaryColor = accentColor ?? colors.emerald;
-  const chartWidth = Math.max(200, containerWidth - 52);
+  const chartWidth = Math.max(220, containerWidth);
 
   const barBounds = useMemo(() => {
     const values = data.map((d) => d.value);
     const maxData = values.length > 0 ? Math.max(...values) : 0;
     const ceiling = Math.max(maxData, targetValue ?? 0, 100);
     return {
-      maxValue: Math.ceil((ceiling * 1.15) / 100) * 100,
+      maxValue: Math.ceil((ceiling * 1.12) / 100) * 100,
     };
   }, [data, targetValue]);
 
@@ -64,45 +57,64 @@ export function SimpleChart({
     };
   }, [data]);
 
-  const chartData = useMemo(
+  const barChartData = useMemo(
     () =>
-      data.map((item) => ({
+      data.map((item, idx) => ({
         value: item.value,
         label: item.label,
-        frontColor: primaryColor,
+        frontColor:
+          idx === data.length - 1 ? colors.primary : colors.chartSecondaryBar,
       })),
-    [data, primaryColor]
+    [data, colors.primary, colors.chartSecondaryBar]
   );
 
-  const lineSpacing = useMemo(() => {
-    if (data.length <= 1) {
-      return 48;
-    }
-    return Math.max(28, Math.min(56, Math.floor((chartWidth - 24) / (data.length - 1))));
-  }, [data.length, chartWidth]);
+  const lineChartData = useMemo(
+    () =>
+      data.map((item, idx) => {
+        const isLast = idx === data.length - 1;
+        return {
+          value: item.value,
+          label: item.label,
+          customDataPoint: () => (
+            <View
+              style={{
+                width: isLast ? 10 : 8,
+                height: isLast ? 10 : 8,
+                borderRadius: 5,
+                borderWidth: 2,
+                borderColor: colors.primary,
+                backgroundColor: isLast ? colors.primary : colors.surface,
+              }}
+            />
+          ),
+        };
+      }),
+    [data, colors.primary, colors.surface]
+  );
 
   const barWidth = useMemo(() => {
     if (data.length === 0) {
       return 22;
     }
-    return Math.max(12, Math.min(30, Math.floor((chartWidth - 24) / (data.length * 1.6))));
+    return Math.max(14, Math.min(26, Math.floor((chartWidth - 20) / (data.length * 1.85))));
   }, [data.length, chartWidth]);
 
   const barSpacing = useMemo(() => {
     if (data.length <= 1) {
       return 20;
     }
-    return Math.max(10, Math.min(24, Math.floor(barWidth * 0.65)));
-  }, [data.length, barWidth]);
+    return Math.max(12, Math.min(22, Math.floor((chartWidth - data.length * barWidth) / Math.max(1, data.length))));
+  }, [data.length, barWidth, chartWidth]);
 
-  const barContentWidth = Math.max(
-    chartWidth,
-    24 + data.length * (barWidth + barSpacing)
-  );
-  const lineContentWidth = Math.max(
-    chartWidth,
-    32 + Math.max(0, data.length - 1) * lineSpacing
-  );
+  const lineSpacing = useMemo(() => {
+    if (data.length <= 1) {
+      return 48;
+    }
+    return Math.max(30, Math.min(54, Math.floor((chartWidth - 34) / (data.length - 1))));
+  }, [data.length, chartWidth]);
+
+  const barContentWidth = Math.max(chartWidth, 24 + data.length * (barWidth + barSpacing));
+  const lineContentWidth = Math.max(chartWidth, 32 + Math.max(0, data.length - 1) * lineSpacing);
 
   return (
     <View
@@ -112,88 +124,80 @@ export function SimpleChart({
           setContainerWidth(width);
         }
       }}
-      className={`p-4 ${UI_CLASSES.card}`}
     >
-      <View className="mb-3 flex-row items-baseline justify-between gap-2">
-        <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-          {title}
-        </Text>
-        {subtitle ? (
-          <Text className="text-xs font-medium text-zinc-500 tabular-nums dark:text-zinc-400">
-            {subtitle}
-          </Text>
-        ) : null}
-      </View>
-
       {data.length === 0 ? (
-        <View className="items-center justify-center rounded-xl bg-zinc-50 py-10 dark:bg-zinc-950">
-          <Text className="text-sm text-zinc-500 dark:text-zinc-400">{emptyMessage}</Text>
+        <View className="items-center justify-center rounded-[12px] bg-[#F2F4F8] py-8 dark:bg-[#1D2333]">
+          <Text className="text-[12px] font-medium text-[#575F70] dark:text-slate-400">
+            {emptyMessage}
+          </Text>
         </View>
       ) : type === 'bar' ? (
-        <View className="pt-2">
+        <View className="pt-1">
           <BarChart
-            data={chartData}
+            data={barChartData}
             width={chartWidth}
             scrollToEnd={barContentWidth > chartWidth}
-            height={180}
+            height={118}
             barWidth={barWidth}
             spacing={barSpacing}
-            initialSpacing={12}
-            endSpacing={12}
-            barBorderTopLeftRadius={6}
-            barBorderTopRightRadius={6}
-            frontColor={primaryColor}
+            initialSpacing={10}
+            endSpacing={10}
+            barBorderRadius={5}
             maxValue={barBounds.maxValue}
-            noOfSections={4}
-            rulesType="dashed"
+            noOfSections={3}
+            rulesType="solid"
             rulesColor={colors.chartGrid}
-            xAxisColor={colors.chartAxis}
-            yAxisColor={colors.chartAxis}
-            xAxisThickness={1}
+            xAxisColor={colors.chartGrid}
             yAxisThickness={0}
-            yAxisTextStyle={{ color: colors.chartAxis, fontSize: 10 }}
-            xAxisLabelTextStyle={{ color: colors.chartAxis, fontSize: 10 }}
+            hideYAxisText
+            xAxisThickness={1}
+            xAxisLabelTextStyle={{
+              color: colors.chartAxis,
+              fontSize: 10,
+              fontWeight: '600',
+            }}
             showReferenceLine1={typeof targetValue === 'number' && targetValue > 0}
             referenceLine1Position={targetValue}
             referenceLine1Config={{
               color: colors.textSecondary,
               dashWidth: 4,
               dashGap: 4,
-              thickness: 1,
+              thickness: 1.2,
             }}
             isAnimated
           />
         </View>
       ) : (
-        <View className="pt-2">
+        <View className="pt-1">
           <LineChart
-            data={chartData}
+            data={lineChartData}
             width={chartWidth}
             scrollToEnd={lineContentWidth > chartWidth}
-            height={180}
+            height={102}
             spacing={lineSpacing}
-            initialSpacing={16}
-            endSpacing={16}
-            color={primaryColor}
+            initialSpacing={18}
+            endSpacing={18}
+            color={colors.primary}
             thickness={2.5}
-            dataPointsColor={primaryColor}
-            dataPointsRadius={4}
             areaChart
-            startFillColor={primaryColor}
-            endFillColor={primaryColor}
-            startOpacity={0.2}
+            startFillColor={colors.primary}
+            endFillColor={colors.primary}
+            startOpacity={0.14}
             endOpacity={0.01}
             yAxisOffset={lineBounds.yAxisOffset}
             maxValue={lineBounds.maxValue}
-            noOfSections={4}
-            rulesType="dashed"
+            noOfSections={3}
+            rulesType="solid"
             rulesColor={colors.chartGrid}
-            xAxisColor={colors.chartAxis}
-            yAxisColor={colors.chartAxis}
-            xAxisThickness={1}
+            xAxisColor={colors.chartGrid}
             yAxisThickness={0}
-            yAxisTextStyle={{ color: colors.chartAxis, fontSize: 10 }}
-            xAxisLabelTextStyle={{ color: colors.chartAxis, fontSize: 10 }}
+            hideYAxisText
+            xAxisThickness={1}
+            xAxisLabelTextStyle={{
+              color: colors.chartAxis,
+              fontSize: 10,
+              fontWeight: '600',
+            }}
             isAnimated
           />
         </View>
