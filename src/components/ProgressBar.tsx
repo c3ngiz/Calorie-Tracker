@@ -10,7 +10,7 @@ interface ProgressBarProps {
   unit?: string;
   accent?: ProgressAccent;
   icon?: React.ReactNode;
-  rightAction?: React.ReactNode;
+  labelAction?: React.ReactNode;
 }
 
 const ACCENT_FILL_CLASSES: Record<ProgressAccent, string> = {
@@ -18,7 +18,7 @@ const ACCENT_FILL_CLASSES: Record<ProgressAccent, string> = {
   sky: 'bg-sky-500',
   violet: 'bg-violet-500',
   amber: 'bg-amber-500',
-  water: 'bg-blue-800 dark:bg-blue-600',
+  water: 'bg-blue-800 dark:bg-blue-500',
 };
 
 const ACCENT_LABEL_CLASSES: Record<ProgressAccent, string> = {
@@ -30,7 +30,7 @@ const ACCENT_LABEL_CLASSES: Record<ProgressAccent, string> = {
 };
 
 /**
- * Reusable rounded progress bar with optional leading icon, tabular-nums readout, and fill capped at 100%.
+ * Reusable progress bar keeping all right-hand value readouts aligned on the exact same edge.
  */
 export function ProgressBar({
   label,
@@ -39,33 +39,35 @@ export function ProgressBar({
   unit = 'g',
   accent = 'emerald',
   icon,
-  rightAction,
+  labelAction,
 }: ProgressBarProps) {
   const safeCurrent = Number.isFinite(current) && current > 0 ? current : 0;
   const safeTarget = Number.isFinite(target) && target > 0 ? target : 0;
-  const percentage = safeTarget > 0 ? Math.min(100, Math.max(0, (safeCurrent / safeTarget) * 100)) : 0;
+  const percentage =
+    safeTarget > 0 ? Math.min(100, Math.max(0, (safeCurrent / safeTarget) * 100)) : 0;
 
   return (
     <View className="gap-1.5">
       <View className="flex-row items-center justify-between gap-2">
-        <View className="flex-row items-center gap-1.5">
-          {icon}
-          <Text className={`text-sm font-semibold ${ACCENT_LABEL_CLASSES[accent]}`}>{label}</Text>
+        <View className="flex-row items-center gap-2">
+          <View className="flex-row items-center gap-1.5">
+            {icon}
+            <Text className={`text-[13px] font-semibold ${ACCENT_LABEL_CLASSES[accent]}`}>
+              {label}
+            </Text>
+          </View>
+          {labelAction}
         </View>
 
-        <View className="flex-row items-center gap-2">
-          <Text className="text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-            {safeCurrent}
-            <Text className="font-normal text-zinc-500 dark:text-zinc-400">
-              /{safeTarget}
-              {unit}
-            </Text>
+        <Text className="text-[13px] font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+          {safeCurrent}{' '}
+          <Text className="font-normal text-zinc-500 dark:text-zinc-400">
+            / {safeTarget} {unit}
           </Text>
-          {rightAction}
-        </View>
+        </Text>
       </View>
 
-      <View className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">
+      <View className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-200/80 dark:bg-zinc-800">
         <View
           className={`h-full rounded-full ${ACCENT_FILL_CLASSES[accent]}`}
           style={{ width: `${percentage}%` }}

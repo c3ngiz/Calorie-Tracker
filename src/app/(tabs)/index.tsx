@@ -9,7 +9,7 @@ import { CalorieRing } from '@/components/CalorieRing';
 import { ProgressBar } from '@/components/ProgressBar';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { WeekStrip } from '@/components/WeekStrip';
-import { getThemeColors } from '@/constants/theme';
+import { UI_CLASSES, getThemeColors } from '@/constants/theme';
 import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
 import {
   getDailyCaloriesMapForRange,
@@ -217,8 +217,8 @@ export default function DashboardScreen() {
             onLogFood={handleQuickLogFood}
           />
 
-          <View className="gap-3.5 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+          <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
+            <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
               Macros & Hydration
             </Text>
 
@@ -256,24 +256,24 @@ export default function DashboardScreen() {
               unit="ml"
               accent="water"
               icon={<Droplets size={15} color={colors.water} />}
-              rightAction={
+              labelAction={
                 <View className="flex-row items-center gap-1">
                   <Pressable
                     onPress={() => handleAdjustWater(-250)}
                     hitSlop={6}
                     accessibilityLabel="Subtract 250 ml water"
-                    className="h-6 w-6 items-center justify-center rounded-full bg-zinc-100 active:opacity-80 dark:bg-zinc-800"
+                    className="h-5 w-5 items-center justify-center rounded-full bg-zinc-100 active:opacity-80 dark:bg-zinc-800"
                   >
-                    <Minus size={12} color={colors.textSecondary} />
+                    <Minus size={11} color={colors.textSecondary} />
                   </Pressable>
                   <Pressable
                     onPress={() => handleAdjustWater(250)}
                     hitSlop={6}
                     accessibilityLabel="Add 250 ml water"
-                    className="h-6 flex-row items-center gap-0.5 rounded-full bg-blue-800/10 px-2 active:opacity-80 dark:bg-blue-600/20"
+                    className="h-5 flex-row items-center gap-0.5 rounded-full bg-blue-800/10 px-1.5 active:opacity-80 dark:bg-blue-500/20"
                   >
-                    <Plus size={11} color={colors.water} />
-                    <Text className="text-[11px] font-bold text-blue-800 tabular-nums dark:text-blue-400">
+                    <Plus size={10} color={colors.water} />
+                    <Text className="text-[10px] font-bold text-blue-800 tabular-nums dark:text-blue-400">
                       250
                     </Text>
                   </Pressable>
@@ -282,11 +282,11 @@ export default function DashboardScreen() {
             />
           </View>
 
-          <View className="flex-1 rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-            <View className="mb-3 flex-row items-center justify-between">
+          <View className={`flex-1 p-4 ${UI_CLASSES.card}`}>
+            <View className="mb-2.5 flex-row items-center justify-between">
               <View className="flex-row items-center gap-2">
-                <Utensils size={16} color={colors.emerald} />
-                <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                <Utensils size={15} color={colors.emerald} />
+                <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
                   Recent Meals
                 </Text>
               </View>
@@ -298,30 +298,22 @@ export default function DashboardScreen() {
             </View>
 
             {recentMeals.length === 0 ? (
-              <View className="flex-1 items-center justify-center rounded-xl bg-zinc-50 px-4 py-6 dark:bg-zinc-950">
+              <View className="flex-1 items-center justify-center px-3 py-3">
                 <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
                   No meals tracked today
                 </Text>
                 <Text className="mt-1 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                  Tap below to log your first meal and start today&apos;s macro summary.
+                  Tap + Log Food above to record your first meal.
                 </Text>
-                <Pressable
-                  onPress={handleQuickLogFood}
-                  className="mt-3.5 rounded-full bg-emerald-500/10 px-4 py-2 active:opacity-80 dark:bg-emerald-500/15"
-                >
-                  <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                    + Log First Meal
-                  </Text>
-                </Pressable>
               </View>
             ) : (
               <View className="flex-1 justify-start gap-2">
-                {recentMeals.map((entry) => {
+                {recentMeals.slice(0, 4).map((entry) => {
                   const macros = calculateMacrosForPortion(entry, entry.grams);
                   return (
                     <View
                       key={entry.id}
-                      className="flex-row items-center justify-between gap-2 rounded-xl bg-zinc-50 px-3 py-2.5 dark:bg-zinc-950"
+                      className="flex-row items-center justify-between gap-2 rounded-xl bg-zinc-100/80 px-3 py-2 dark:bg-zinc-800/70"
                     >
                       <View className="flex-1">
                         <View className="flex-row items-center gap-2">
@@ -331,7 +323,7 @@ export default function DashboardScreen() {
                           >
                             {entry.food_name}
                           </Text>
-                          <View className="rounded-full bg-zinc-200 px-2 py-0.5 dark:bg-zinc-800">
+                          <View className="rounded-full bg-white px-2 py-0.5 dark:bg-zinc-900">
                             <Text className="text-[10px] font-semibold text-zinc-600 dark:text-zinc-400">
                               {MEAL_LABELS[entry.meal_type]}
                             </Text>
