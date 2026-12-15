@@ -3,6 +3,7 @@ import { useColorScheme } from 'nativewind';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { MealIcon } from '@/components/MealIcon';
 import { getThemeColors } from '@/constants/theme';
 import { MEAL_LABELS, type DiaryEntryWithFood, type MealType } from '@/types/models';
 import { calculateMacrosForPortion, sumMacros } from '@/utils/macros';
@@ -37,34 +38,44 @@ export function MealSection({
   return (
     <View
       className={
-        showDivider ? 'border-b border-zinc-200 pb-3 dark:border-zinc-800' : 'pb-1'
+        showDivider ? 'border-b border-zinc-200/80 py-3 dark:border-zinc-800' : 'py-3'
       }
     >
       <Pressable
         onPress={() => setCollapsed((prev) => !prev)}
-        className="flex-row items-center justify-between py-2.5"
+        className="flex-row items-center justify-between py-1 active:opacity-80"
       >
-        <View className="flex-row items-center gap-2">
-          <Text className="text-base font-bold text-zinc-900 dark:text-zinc-50">
-            {MEAL_LABELS[mealType]}
-          </Text>
-          {collapsed ? (
-            <ChevronDown size={16} color={colors.textSecondary} />
-          ) : (
-            <ChevronUp size={16} color={colors.textSecondary} />
-          )}
+        <View className="flex-1 flex-row items-center gap-2.5">
+          <MealIcon mealType={mealType} size={16} containerClassName="h-8 w-8 rounded-xl" />
+          <View className="flex-1">
+            <View className="flex-row items-center gap-1.5">
+              <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
+                {MEAL_LABELS[mealType]}
+              </Text>
+              {collapsed ? (
+                <ChevronDown size={15} color={colors.textSecondary} />
+              ) : (
+                <ChevronUp size={15} color={colors.textSecondary} />
+              )}
+            </View>
+            {entryMacros.length > 0 ? (
+              <Text className="text-[11px] font-medium text-zinc-500 tabular-nums dark:text-zinc-400">
+                C {sectionTotals.carbs}g · P {sectionTotals.protein}g · F {sectionTotals.fat}g
+              </Text>
+            ) : null}
+          </View>
         </View>
 
-        <Text className="text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+        <Text className="text-sm font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
           {sectionTotals.calories} kcal
         </Text>
       </Pressable>
 
       {!collapsed ? (
-        <View className="pt-1">
+        <View className="pt-1.5 pl-10">
           {entryMacros.length === 0 ? (
-            <Text className="py-1.5 text-xs text-zinc-500 dark:text-zinc-400">
-              No foods logged for {MEAL_LABELS[mealType].toLowerCase()}.
+            <Text className="py-1 text-xs text-zinc-400 dark:text-zinc-500">
+              Nothing logged yet
             </Text>
           ) : (
             <View className="gap-2">

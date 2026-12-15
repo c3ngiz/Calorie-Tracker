@@ -1,9 +1,10 @@
-import { Cookie, Moon, Sun, Sunrise, X } from 'lucide-react-native';
+import { X } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
 import { Modal, Pressable, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { MealIcon } from '@/components/MealIcon';
 import { getThemeColors } from '@/constants/theme';
 import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
 import { MEAL_LABELS, MEAL_TYPES, type MealType } from '@/types/models';
@@ -35,19 +36,6 @@ export function MealPickerDrawer({
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
 
-  const renderMealIcon = (mealType: MealType) => {
-    switch (mealType) {
-      case 'breakfast':
-        return <Sunrise size={18} color={colors.emerald} />;
-      case 'lunch':
-        return <Sun size={18} color={colors.fat} />;
-      case 'evening':
-        return <Moon size={18} color={colors.protein} />;
-      case 'snacks':
-        return <Cookie size={18} color={colors.carbs} />;
-    }
-  };
-
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
       <View className="flex-1 justify-end">
@@ -58,15 +46,21 @@ export function MealPickerDrawer({
         />
 
         <View
-          className={`rounded-t-2xl border-t border-zinc-200 bg-white px-4 pt-4 dark:border-zinc-800 dark:bg-zinc-900 ${Z_CLASS.modal}`}
+          className={`rounded-t-3xl border-t border-zinc-200/90 bg-white px-4 pt-2.5 dark:border-zinc-800 dark:bg-zinc-900 ${Z_CLASS.modal}`}
           style={[getLayerStyle('modal'), { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
         >
-          <View className="mb-3 flex-row items-center justify-between">
+          <View className="mb-3 items-center">
+            <View className="h-1 w-10 rounded-full bg-zinc-300 dark:bg-zinc-700" />
+          </View>
+
+          <View className="mb-3.5 flex-row items-center justify-between">
             <View>
               <Text className="text-base font-bold text-zinc-900 dark:text-zinc-50">
                 Choose Meal Time
               </Text>
-              <Text className="text-xs text-zinc-500 dark:text-zinc-400">{dateLabel}</Text>
+              <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+                {dateLabel}
+              </Text>
             </View>
             <Pressable
               onPress={onClose}
@@ -78,17 +72,15 @@ export function MealPickerDrawer({
             </Pressable>
           </View>
 
-          <View className="gap-2">
+          <View className="gap-2.5">
             {MEAL_TYPES.map((mealType) => (
               <Pressable
                 key={mealType}
                 onPress={() => onSelectMeal(mealType)}
-                className="flex-row items-center justify-between rounded-xl border border-zinc-200 bg-zinc-50 px-3.5 py-3 active:opacity-80 dark:border-zinc-800 dark:bg-zinc-950"
+                className="flex-row items-center justify-between rounded-xl border border-zinc-200/80 bg-zinc-50 px-3.5 py-3 active:opacity-80 dark:border-zinc-800 dark:bg-zinc-950"
               >
                 <View className="flex-row items-center gap-3">
-                  <View className="h-9 w-9 items-center justify-center rounded-xl bg-white dark:bg-zinc-900">
-                    {renderMealIcon(mealType)}
-                  </View>
+                  <MealIcon mealType={mealType} size={18} containerClassName="h-9 w-9 rounded-xl" />
                   <View>
                     <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
                       {MEAL_LABELS[mealType]}

@@ -142,9 +142,8 @@ export default function DiaryScreen() {
         contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="flex-1 justify-between px-4 pt-3.5 pb-4">
-          <View>
-            <View className="border-b border-zinc-200/90 pb-4 dark:border-zinc-800">
+        <View className="flex-1 px-4 pt-3.5 pb-4">
+          <View className="border-b border-zinc-200/90 pb-4 dark:border-zinc-800">
               <View className="flex-row items-baseline justify-between">
                 <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
                   Daily Summary
@@ -237,33 +236,45 @@ export default function DiaryScreen() {
               </View>
             </View>
 
-            <View className="pt-1">
-              {MEAL_TYPES.map((mealType, index) => (
-                <MealSection
-                  key={mealType}
-                  mealType={mealType}
-                  entries={entriesByMeal[mealType]}
-                  onDeleteEntry={handleDeleteEntry}
-                  showDivider={index < MEAL_TYPES.length - 1}
-                />
-              ))}
-            </View>
-          </View>
+            <View className="flex-1 justify-between pt-1">
+              <View>
+                {MEAL_TYPES.map((mealType, index) => (
+                  <MealSection
+                    key={mealType}
+                    mealType={mealType}
+                    entries={entriesByMeal[mealType]}
+                    onDeleteEntry={handleDeleteEntry}
+                    showDivider={index < MEAL_TYPES.length - 1}
+                  />
+                ))}
+              </View>
 
-          <View className="pt-4">
-            <Pressable
-              onPress={() => setMealPickerOpen(true)}
-              className={`flex-row items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 active:opacity-90 dark:bg-emerald-500 ${Z_CLASS.fab}`}
-              style={getLayerStyle('fab')}
-            >
-              <Plus size={18} color={colorScheme === 'dark' ? '#09090B' : '#FFFFFF'} />
-              <Text className="text-base font-semibold text-white dark:text-zinc-950">
-                Add Meal
-              </Text>
-            </Pressable>
-          </View>
+              {entries.length === 0 ? (
+                <View className="mt-4 items-center justify-center rounded-2xl border border-dashed border-zinc-200 px-4 py-5 dark:border-zinc-800">
+                  <Text className="text-sm font-semibold text-zinc-700 dark:text-zinc-300">
+                    No meals logged for {displayDate.toLowerCase()}
+                  </Text>
+                  <Text className="mt-1 text-center text-xs text-zinc-500 dark:text-zinc-400">
+                    Tap + Add Meal below to choose a meal time and add foods.
+                  </Text>
+                </View>
+              ) : null}
+            </View>
         </View>
       </ScrollView>
+
+      <View
+        className={`border-t border-zinc-200/80 bg-white/95 px-4 py-3 dark:border-zinc-800 dark:bg-zinc-900/95 ${Z_CLASS.fab}`}
+        style={getLayerStyle('fab')}
+      >
+        <Pressable
+          onPress={() => setMealPickerOpen(true)}
+          className="flex-row items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 active:opacity-90 dark:bg-emerald-500"
+        >
+          <Plus size={18} color={colorScheme === 'dark' ? '#09090B' : '#FFFFFF'} />
+          <Text className="text-base font-semibold text-white dark:text-zinc-950">Add Meal</Text>
+        </Pressable>
+      </View>
 
       <CalendarDrawer
         visible={calendarOpen}
@@ -274,7 +285,7 @@ export default function DiaryScreen() {
 
       <MealPickerDrawer
         visible={mealPickerOpen}
-        dateLabel={`${displayDate} · ${selectedDate}`}
+        dateLabel={`${displayDate} · ${dateSubtitle}`}
         onSelectMeal={handleSelectMealForAdd}
         onClose={() => setMealPickerOpen(false)}
       />
