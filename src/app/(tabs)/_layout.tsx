@@ -2,7 +2,7 @@ import { Tabs } from 'expo-router';
 import { BookOpen, Home, SlidersHorizontal, TrendingUp } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
-import { Platform } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getThemeColors } from '@/constants/theme';
 import { Z_ELEVATION, Z_INDEX } from '@/constants/zIndex';
@@ -10,6 +10,8 @@ import { Z_ELEVATION, Z_INDEX } from '@/constants/zIndex';
 export default function TabsLayout() {
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
+  const insets = useSafeAreaInsets();
+  const bottomPadding = Math.max(insets.bottom, 10);
 
   return (
     <Tabs
@@ -23,8 +25,8 @@ export default function TabsLayout() {
           borderTopWidth: 1,
           zIndex: Z_INDEX.fab,
           elevation: Z_ELEVATION.fab,
-          height: Platform.OS === 'ios' ? 84 : 64,
-          paddingBottom: Platform.OS === 'ios' ? 24 : 8,
+          height: 58 + bottomPadding,
+          paddingBottom: bottomPadding,
           paddingTop: 8,
         },
         tabBarLabelStyle: {
