@@ -22,6 +22,22 @@ export function roundMacro(value: number, decimals = 1): number {
 }
 
 /**
+ * Parses a numeric text input (supporting both "." and "," decimal separators).
+ * Returns null when empty or invalid.
+ */
+export function parseNumericInput(raw: string): number | null {
+  const normalized = raw.trim().replace(',', '.');
+  if (normalized.length === 0) {
+    return null;
+  }
+  const parsed = Number(normalized);
+  if (!Number.isFinite(parsed)) {
+    return null;
+  }
+  return parsed;
+}
+
+/**
  * Core Calorie Formula: (Carbs * 4) + (Protein * 4) + (Fat * 9).
  */
 export function calculateCalories(carbs: number, protein: number, fat: number): number {

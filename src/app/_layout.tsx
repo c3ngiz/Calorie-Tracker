@@ -79,6 +79,8 @@ export default function RootLayout() {
           ) : (
             <Stack screenOptions={{ headerShown: false }}>
               <Stack.Screen name="(tabs)" />
+              <Stack.Screen name="modals/create-food" options={{ presentation: 'modal' }} />
+              <Stack.Screen name="modals/create-recipe" options={{ presentation: 'modal' }} />
             </Stack>
           )}
         </ThemeProvider>
