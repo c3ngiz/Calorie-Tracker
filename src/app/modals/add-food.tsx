@@ -2,10 +2,11 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { Check, Plus, Search, X } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Pressable, Text, TextInput, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { FormContainer } from '@/components/FormContainer';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
+import { SegmentedControl, type SegmentedOption } from '@/components/SegmentedControl';
 import { StyledInput } from '@/components/StyledInput';
 import { UI_CLASSES, getThemeColors } from '@/constants/theme';
 import { addDiaryEntry } from '@/db/diaryQueries';
@@ -15,12 +16,18 @@ import { getDefaultMealTypeForHour, getTodayISO } from '@/utils/date';
 import {
   calculateCalories,
   calculateMacrosForPortion,
+  getDefaultPortionGrams,
   parseNumericInput,
 } from '@/utils/macros';
 
 function isMealType(value: string | undefined): value is MealType {
   return value === 'breakfast' || value === 'lunch' || value === 'evening' || value === 'snacks';
 }
+
+const MEAL_OPTIONS: ReadonlyArray<SegmentedOption<MealType>> = MEAL_TYPES.map((type) => ({
+  value: type,
+  label: MEAL_LABELS[type],
+}));
 
 export default function AddFoodModal() {
   const router = useRouter();
@@ -98,29 +105,13 @@ export default function AddFoodModal() {
         </Pressable>
       </View>
 
-      <FormContainer contentClassName="p-5 gap-4">
-        <View className="flex-row gap-1.5">
-          {MEAL_TYPES.map((type) => {
-            const active = mealType === type;
-            return (
-              <Pressable
-                key={type}
-                onPress={() => setMealType(type)}
-                className={`flex-1 items-center rounded-[11px] py-2.5 ${
-                  active ? 'bg-[#2954E8] dark:bg-[#4F75FF]' : 'bg-[#F2F4F8] dark:bg-[#1D2333]'
-                }`}
-              >
-                <Text
-                  className={`text-[12px] font-semibold ${
-                    active ? 'text-white' : 'text-[#575F70] dark:text-slate-300'
-                  }`}
-                >
-                  {MEAL_LABELS[type]}
-                </Text>
-              </Pressable>
-            );
-          })}
-        </View>
+      <FormContainer bottomOffset={64} extraKeyboardSpace={32} contentClassName="p-5 gap-4">
+        <SegmentedControl
+          options={MEAL_OPTIONS}
+          value={mealType}
+          onChange={setMealType}
+          variant="filled"
+        />
 
         {selectedFood ? (
           <View className="gap-3 rounded-[18px] border border-[#2954E8] bg-white p-4 dark:border-[#4F75FF] dark:bg-[#141824]">
@@ -139,53 +130,44 @@ export default function AddFoodModal() {
             </View>
 
             <View className="flex-row gap-2">
-              <View className="flex-1 rounded-[10px] bg-[#F2F4F8] px-3 py-2 dark:bg-[#1D2333]">
-                <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
-                  Carbs
-                </Text>
-                <Text className="mt-0.5 text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
-                  {portionPreview.carbs} g
-                </Text>
-              </View>
-              <View className="flex-1 rounded-[10px] bg-[#F2F4F8] px-3 py-2 dark:bg-[#1D2333]">
-                <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
-                  Protein
-                </Text>
-                <Text className="mt-0.5 text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
-                  {portionPreview.protein} g
-                </Text>
-              </View>
-              <View className="flex-1 rounded-[10px] bg-[#F2F4F8] px-3 py-2 dark:bg-[#1D2333]">
-                <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
-                  Fat
-                </Text>
-                <Text className="mt-0.5 text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
-                  {portionPreview.fat} g
-                </Text>
-              </View>
+              {[
+                { label: 'Carbs', value: portionPreview.carbs },
+                { label: 'Protein', value: portionPreview.protein },
+                { label: 'Fat', value: portionPreview.fat },
+              ].map((macro) => (
+                <View
+                  key={macro.label}
+                  className="flex-1 rounded-[10px] bg-[#F2F4F8] px-3 py-2 dark:bg-[#1D2333]"
+                >
+                  <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
+                    {macro.label}
+                  </Text>
+                  <Text className="mt-0.5 text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
+                    {macro.value} g
+                  </Text>
+                </View>
+              ))}
             </View>
 
-            <View className="flex-row items-center gap-3">
-              <View className="flex-1">
-                <Text className="mb-1 text-[12px] font-medium text-[#575F70] dark:text-slate-400">
-                  Portion (grams)
-                </Text>
-                <TextInput
-                  value={gramsText}
-                  onChangeText={(text) => {
-                    setGramsText(text);
-                    setError(null);
-                  }}
-                  keyboardType="decimal-pad"
-                  placeholder="100"
-                  placeholderTextColor={colors.textSecondary}
-                  className="rounded-[12px] border border-[#2954E8] bg-[#F2F4F8] px-3.5 py-2.5 text-[16px] font-bold text-[#141822] tabular-nums dark:border-[#4F75FF] dark:bg-[#1D2333] dark:text-slate-50"
-                />
-              </View>
+            <View className="flex-row items-end gap-3">
+              <StyledInput
+                variant="filled"
+                label="Portion (grams)"
+                value={gramsText}
+                onChangeText={(text) => {
+                  setGramsText(text);
+                  setError(null);
+                }}
+                keyboardType="decimal-pad"
+                placeholder="100"
+                suffix="g"
+                tabular
+                containerClassName="flex-1"
+              />
 
               <Pressable
                 onPress={handleLogFood}
-                className="mt-5 rounded-[12px] bg-[#2954E8] px-5 py-3 active:opacity-90 dark:bg-[#4F75FF]"
+                className="h-[46px] items-center justify-center rounded-[12px] bg-[#2954E8] px-5 active:opacity-90 dark:bg-[#4F75FF]"
               >
                 <Text className="text-[14px] font-bold text-white">Add entry</Text>
               </Pressable>
@@ -227,11 +209,12 @@ export default function AddFoodModal() {
           </View>
 
           <StyledInput
+            variant="filled"
+            clearable
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder="Search foods or recipes..."
             leadingIcon={<Search size={16} color={colors.textSecondary} />}
-            inputWrapperClassName="bg-[#F2F4F8] dark:bg-[#1D2333]"
             className="text-[14px] font-normal"
           />
 
@@ -252,13 +235,7 @@ export default function AddFoodModal() {
                     key={food.id}
                     onPress={() => {
                       setSelectedFood(food);
-                      setGramsText(
-                        String(
-                          food.default_portion_grams && food.default_portion_grams > 0
-                            ? Math.round(food.default_portion_grams)
-                            : 100
-                        )
-                      );
+                      setGramsText(String(Math.round(getDefaultPortionGrams(food))));
                       setError(null);
                     }}
                     className={`flex-row items-center justify-between rounded-[12px] border px-3 py-2.5 ${

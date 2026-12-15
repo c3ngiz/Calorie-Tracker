@@ -1,4 +1,5 @@
 import { getDatabase } from '@/db/database';
+import { aggregateEntriesByDate, DIARY_ENTRY_WITH_FOOD_SELECT } from '@/db/diaryQueries';
 import type {
   DailyCalorieSummary,
   DiaryEntry,
@@ -10,7 +11,6 @@ import type {
   WeightLog,
 } from '@/types/models';
 import { getTodayISO, shiftDateISO } from '@/utils/date';
-import { calculateMacrosForPortion, sumMacros } from '@/utils/macros';
 
 const DEFAULT_GOALS: UserGoals = {
   id: 1,
@@ -33,69 +33,21 @@ const DEFAULT_GOALS: UserGoals = {
  */
 export function getDailyCalorieHistory(daysLimit?: number): DailyCalorieSummary[] {
   const db = getDatabase();
-  let entries: DiaryEntryWithFood[];
+  const hasLimit = Boolean(daysLimit && daysLimit > 0);
+  const whereClause = hasLimit ? 'WHERE d.date >= ?' : '';
+  const params = hasLimit ? [shiftDateISO(getTodayISO(), -(daysLimit! - 1))] : [];
 
-  if (daysLimit && daysLimit > 0) {
-    const startDate = shiftDateISO(getTodayISO(), -(daysLimit - 1));
-    entries = db.getAllSync<DiaryEntryWithFood>(
-      `SELECT
-         d.id,
-         d.date,
-         d.meal_type,
-         d.food_id,
-         d.grams,
-         d.created_at,
-         f.name AS food_name,
-         f.carbs_per_100g,
-         f.protein_per_100g,
-         f.fat_per_100g,
-         f.is_recipe
-       FROM diary_entries d
-       INNER JOIN foods f ON d.food_id = f.id
-       WHERE d.date >= ?
-       ORDER BY d.date ASC, d.id ASC`,
-      [startDate]
-    );
-  } else {
-    entries = db.getAllSync<DiaryEntryWithFood>(
-      `SELECT
-         d.id,
-         d.date,
-         d.meal_type,
-         d.food_id,
-         d.grams,
-         d.created_at,
-         f.name AS food_name,
-         f.carbs_per_100g,
-         f.protein_per_100g,
-         f.fat_per_100g,
-         f.is_recipe
-       FROM diary_entries d
-       INNER JOIN foods f ON d.food_id = f.id
-       ORDER BY d.date ASC, d.id ASC`
-    );
-  }
+  const entries = db.getAllSync<DiaryEntryWithFood>(
+    `${DIARY_ENTRY_WITH_FOOD_SELECT}
+     ${whereClause}
+     ORDER BY d.date ASC, d.id ASC`,
+    params
+  );
 
-  const byDate = new Map<string, DiaryEntryWithFood[]>();
-  for (const entry of entries) {
-    const list = byDate.get(entry.date);
-    if (list) {
-      list.push(entry);
-    } else {
-      byDate.set(entry.date, [entry]);
-    }
-  }
-
-  const summaries: DailyCalorieSummary[] = [];
-  for (const [date, dateEntries] of byDate.entries()) {
-    const totals = sumMacros(dateEntries.map((e) => calculateMacrosForPortion(e, e.grams)));
-    summaries.push({
-      date,
-      ...totals,
-    });
-  }
-
-  return summaries;
+  return aggregateEntriesByDate(entries).map((day) => ({
+    date: day.date,
+    ...day.totals,
+  }));
 }
 
 /**
@@ -236,16 +188,6 @@ export function getWaterForDate(date: string): number {
     [date]
   );
   return row?.amount_ml ?? 0;
-}
-
-/**
- * Adjusts logged water intake (ml) for a given YYYY-MM-DD date, clamped at 0ml minimum.
- */
-export function addWaterForDate(date: string, deltaMl: number): number {
-  const current = getWaterForDate(date);
-  const nextAmount = Math.max(0, Math.round(current + deltaMl));
-  setWaterForDate(date, nextAmount);
-  return nextAmount;
 }
 
 /**

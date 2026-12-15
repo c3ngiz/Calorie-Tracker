@@ -45,6 +45,11 @@ import { calculateMacrosForPortion, sumMacros } from '@/utils/macros';
 
 const DEFAULT_AVATAR = require('../../../assets/images/default-avatar.png');
 
+const MEAL_ROWS: ReadonlyArray<readonly [MealType, MealType]> = [
+  ['breakfast', 'lunch'],
+  ['evening', 'snacks'],
+];
+
 function getGreetingForHour(hour = new Date().getHours()): string {
   if (hour < 12) {
     return 'Good morning,';
@@ -250,73 +255,41 @@ export default function DashboardScreen() {
             </View>
 
             <View className="gap-2.5">
-              <View className="flex-row gap-2.5">
-                {(['breakfast', 'lunch'] as const).map((mealType) => {
-                  const info = mealSummaries[mealType];
-                  return (
-                    <Pressable
-                      key={mealType}
-                      onPress={() => handleOpenMealLogger(mealType)}
-                      style={getCardShadowStyle(colorScheme)}
-                      className={`flex-1 gap-1.5 rounded-[16px] p-3 active:opacity-85 ${UI_CLASSES.card}`}
-                    >
-                      <View className="flex-row items-center justify-between">
-                        <MealIcon
-                          mealType={mealType}
-                          size={14}
-                          containerClassName="h-[29px] w-[29px] rounded-[13px]"
-                        />
-                        <Text className="text-[11px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
-                          {info.calories} kcal
-                        </Text>
-                      </View>
-                      <Text className="text-[14px] font-bold text-[#141822] dark:text-slate-50">
-                        {MEAL_LABELS[mealType]}
-                      </Text>
-                      <Text
-                        className="text-[11px] font-medium text-[#575F70] dark:text-slate-400"
-                        numberOfLines={1}
+              {MEAL_ROWS.map((row, rowIndex) => (
+                <View key={rowIndex} className="flex-row gap-2.5">
+                  {row.map((mealType) => {
+                    const info = mealSummaries[mealType];
+                    return (
+                      <Pressable
+                        key={mealType}
+                        onPress={() => handleOpenMealLogger(mealType)}
+                        style={getCardShadowStyle(colorScheme)}
+                        className={`flex-1 gap-1.5 rounded-[16px] p-3 active:opacity-85 ${UI_CLASSES.card}`}
                       >
-                        {info.summary}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
-
-              <View className="flex-row gap-2.5">
-                {(['evening', 'snacks'] as const).map((mealType) => {
-                  const info = mealSummaries[mealType];
-                  return (
-                    <Pressable
-                      key={mealType}
-                      onPress={() => handleOpenMealLogger(mealType)}
-                      style={getCardShadowStyle(colorScheme)}
-                      className={`flex-1 gap-1.5 rounded-[16px] p-3 active:opacity-85 ${UI_CLASSES.card}`}
-                    >
-                      <View className="flex-row items-center justify-between">
-                        <MealIcon
-                          mealType={mealType}
-                          size={14}
-                          containerClassName="h-[29px] w-[29px] rounded-[13px]"
-                        />
-                        <Text className="text-[11px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
-                          {info.calories} kcal
+                        <View className="flex-row items-center justify-between">
+                          <MealIcon
+                            mealType={mealType}
+                            size={14}
+                            containerClassName="h-[29px] w-[29px] rounded-[13px]"
+                          />
+                          <Text className="text-[11px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
+                            {info.calories} kcal
+                          </Text>
+                        </View>
+                        <Text className="text-[14px] font-bold text-[#141822] dark:text-slate-50">
+                          {MEAL_LABELS[mealType]}
                         </Text>
-                      </View>
-                      <Text className="text-[14px] font-bold text-[#141822] dark:text-slate-50">
-                        {MEAL_LABELS[mealType]}
-                      </Text>
-                      <Text
-                        className="text-[11px] font-medium text-[#575F70] dark:text-slate-400"
-                        numberOfLines={1}
-                      >
-                        {info.summary}
-                      </Text>
-                    </Pressable>
-                  );
-                })}
-              </View>
+                        <Text
+                          className="text-[11px] font-medium text-[#575F70] dark:text-slate-400"
+                          numberOfLines={1}
+                        >
+                          {info.summary}
+                        </Text>
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              ))}
             </View>
           </View>
 

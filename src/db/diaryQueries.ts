@@ -9,26 +9,56 @@ export interface AddDiaryEntryInput {
   grams: number;
 }
 
+export const DIARY_ENTRY_WITH_FOOD_SELECT = `
+  SELECT
+    d.id,
+    d.date,
+    d.meal_type,
+    d.food_id,
+    d.grams,
+    d.created_at,
+    f.name AS food_name,
+    f.carbs_per_100g,
+    f.protein_per_100g,
+    f.fat_per_100g,
+    f.is_recipe
+  FROM diary_entries d
+  INNER JOIN foods f ON d.food_id = f.id`;
+
+/**
+ * Aggregates chronological diary entries by date into macro totals and entry counts.
+ */
+export function aggregateEntriesByDate(
+  entries: ReadonlyArray<DiaryEntryWithFood>
+): Array<{ date: string; totals: MacroBreakdown; entryCount: number }> {
+  const grouped = new Map<string, DiaryEntryWithFood[]>();
+  for (const entry of entries) {
+    const existing = grouped.get(entry.date);
+    if (existing) {
+      existing.push(entry);
+    } else {
+      grouped.set(entry.date, [entry]);
+    }
+  }
+
+  const summaries: Array<{ date: string; totals: MacroBreakdown; entryCount: number }> = [];
+  for (const [date, dateEntries] of grouped.entries()) {
+    summaries.push({
+      date,
+      totals: sumMacros(dateEntries.map((entry) => calculateMacrosForPortion(entry, entry.grams))),
+      entryCount: dateEntries.length,
+    });
+  }
+  return summaries;
+}
+
 /**
  * Returns all logged diary entries for a given YYYY-MM-DD date joined with food macro info.
  */
 export function getEntriesForDate(date: string): DiaryEntryWithFood[] {
   const db = getDatabase();
   return db.getAllSync<DiaryEntryWithFood>(
-    `SELECT
-       d.id,
-       d.date,
-       d.meal_type,
-       d.food_id,
-       d.grams,
-       d.created_at,
-       f.name AS food_name,
-       f.carbs_per_100g,
-       f.protein_per_100g,
-       f.fat_per_100g,
-       f.is_recipe
-     FROM diary_entries d
-     INNER JOIN foods f ON d.food_id = f.id
+    `${DIARY_ENTRY_WITH_FOOD_SELECT}
      WHERE d.date = ?
      ORDER BY d.created_at ASC, d.id ASC`,
     [date]
@@ -80,33 +110,6 @@ export function getDailyTotalsForDate(date: string): MacroBreakdown {
 }
 
 /**
- * Returns the most recent logged entries for a given YYYY-MM-DD date (newest first).
- */
-export function getRecentEntriesForDate(date: string, limit = 5): DiaryEntryWithFood[] {
-  const db = getDatabase();
-  return db.getAllSync<DiaryEntryWithFood>(
-    `SELECT
-       d.id,
-       d.date,
-       d.meal_type,
-       d.food_id,
-       d.grams,
-       d.created_at,
-       f.name AS food_name,
-       f.carbs_per_100g,
-       f.protein_per_100g,
-       f.fat_per_100g,
-       f.is_recipe
-     FROM diary_entries d
-     INNER JOIN foods f ON d.food_id = f.id
-     WHERE d.date = ?
-     ORDER BY d.created_at DESC, d.id DESC
-     LIMIT ?`,
-    [date, limit]
-  );
-}
-
-/**
  * Returns a map of YYYY-MM-DD -> { calories, entryCount } across an inclusive date range.
  */
 export function getDailyCaloriesMapForRange(
@@ -115,39 +118,15 @@ export function getDailyCaloriesMapForRange(
 ): Map<string, { calories: number; entryCount: number }> {
   const db = getDatabase();
   const rows = db.getAllSync<DiaryEntryWithFood>(
-    `SELECT
-       d.id,
-       d.date,
-       d.meal_type,
-       d.food_id,
-       d.grams,
-       d.created_at,
-       f.name AS food_name,
-       f.carbs_per_100g,
-       f.protein_per_100g,
-       f.fat_per_100g,
-       f.is_recipe
-     FROM diary_entries d
-     INNER JOIN foods f ON d.food_id = f.id
+    `${DIARY_ENTRY_WITH_FOOD_SELECT}
      WHERE d.date >= ? AND d.date <= ?
      ORDER BY d.date ASC, d.id ASC`,
     [startDate, endDate]
   );
 
-  const grouped = new Map<string, DiaryEntryWithFood[]>();
-  for (const row of rows) {
-    const existing = grouped.get(row.date);
-    if (existing) {
-      existing.push(row);
-    } else {
-      grouped.set(row.date, [row]);
-    }
-  }
-
   const result = new Map<string, { calories: number; entryCount: number }>();
-  for (const [date, entries] of grouped.entries()) {
-    const totals = sumMacros(entries.map((entry) => calculateMacrosForPortion(entry, entry.grams)));
-    result.set(date, { calories: totals.calories, entryCount: entries.length });
+  for (const day of aggregateEntriesByDate(rows)) {
+    result.set(day.date, { calories: day.totals.calories, entryCount: day.entryCount });
   }
   return result;
 }

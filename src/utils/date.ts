@@ -11,7 +11,6 @@ const FULL_WEEKDAYS = [
   'Saturday',
 ] as const;
 const SINGLE_WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'] as const;
-const MON_FIRST_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
 const MON_FIRST_SINGLE_WEEKDAYS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
 const FULL_MONTHS = [
   'January',
@@ -110,43 +109,6 @@ export function formatDiaryPillDate(dateStr: string): string {
 }
 
 /**
- * Formats a YYYY-MM-DD date for Diary headers (Today / Yesterday / Tomorrow / Mon, Dec 15).
- */
-export function formatDisplayDate(dateStr: string, todayISO = getTodayISO()): string {
-  if (dateStr === todayISO) {
-    return 'Today';
-  }
-  if (dateStr === shiftDateISO(todayISO, -1)) {
-    return 'Yesterday';
-  }
-  if (dateStr === shiftDateISO(todayISO, 1)) {
-    return 'Tomorrow';
-  }
-  const d = parseDateISO(dateStr);
-  const weekday = SHORT_WEEKDAYS[d.getDay()];
-  const month = SHORT_MONTHS[d.getMonth()];
-  return `${weekday}, ${month} ${d.getDate()}`;
-}
-
-/**
- * Formats a human-readable subtitle for Diary date headers (e.g., "Tue, Dec 15" or "Dec 14, 2026").
- */
-export function formatDateSubtitle(dateStr: string, todayISO = getTodayISO()): string {
-  const d = parseDateISO(dateStr);
-  const weekday = SHORT_WEEKDAYS[d.getDay()];
-  const month = SHORT_MONTHS[d.getMonth()];
-  const isRelativeDay =
-    dateStr === todayISO ||
-    dateStr === shiftDateISO(todayISO, -1) ||
-    dateStr === shiftDateISO(todayISO, 1);
-
-  if (isRelativeDay) {
-    return `${weekday}, ${month} ${d.getDate()}`;
-  }
-  return `${month} ${d.getDate()}, ${d.getFullYear()}`;
-}
-
-/**
  * Formats a SQLite timestamp (`YYYY-MM-DD HH:MM:SS` UTC or ISO) into local `HH:MM`.
  */
 export function formatEntryTime(createdAt: string): string {
@@ -233,22 +195,6 @@ export function getDefaultMealTypeForHour(hour = new Date().getHours()): MealTyp
 }
 
 /**
- * Returns the 7 YYYY-MM-DD dates (Mon -> Sun) for the week containing `referenceDateISO`.
- */
-export function getWeekDatesISO(referenceDateISO = getTodayISO()): string[] {
-  const ref = parseDateISO(referenceDateISO);
-  const mondayOffset = (ref.getDay() + 6) % 7;
-  const monday = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - mondayOffset);
-
-  const dates: string[] = [];
-  for (let i = 0; i < 7; i += 1) {
-    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
-    dates.push(formatDateISO(d));
-  }
-  return dates;
-}
-
-/**
  * Returns the rolling `count` YYYY-MM-DD dates ending on `endDateISO` (oldest -> newest).
  */
 export function getRollingDatesISO(endDateISO = getTodayISO(), count = 7): string[] {
@@ -318,4 +264,4 @@ export function getMonthCalendarGrid(monthAnchorISO: string): CalendarGridCell[]
   return grid;
 }
 
-export { MON_FIRST_SINGLE_WEEKDAYS, MON_FIRST_WEEKDAYS };
+export { MON_FIRST_SINGLE_WEEKDAYS };

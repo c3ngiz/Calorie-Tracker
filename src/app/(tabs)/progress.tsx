@@ -1,15 +1,14 @@
 import { useFocusEffect } from 'expo-router';
-import { Plus, X } from 'lucide-react-native';
-import { useColorScheme } from 'nativewind';
+import { Plus } from 'lucide-react-native';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { ScreenWrapper } from '@/components/ScreenWrapper';
+import { SegmentedControl, type SegmentedOption } from '@/components/SegmentedControl';
+import { SheetModal } from '@/components/SheetModal';
 import { SimpleChart } from '@/components/SimpleChart';
 import { StyledInput } from '@/components/StyledInput';
-import { UI_CLASSES, getThemeColors } from '@/constants/theme';
-import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
+import { UI_CLASSES } from '@/constants/theme';
 import {
   getDailyCalorieHistory,
   getUserGoals,
@@ -27,17 +26,19 @@ import { parseNumericInput, roundMacro } from '@/utils/macros';
 
 type TimeframeOption = '7d' | '30d' | '90d';
 
-const TIMEFRAME_ITEMS: ReadonlyArray<{ key: TimeframeOption; label: string; days: number }> = [
-  { key: '7d', label: '7 days', days: 7 },
-  { key: '30d', label: '30 days', days: 30 },
-  { key: '90d', label: '90 days', days: 90 },
+const TIMEFRAME_DAYS: Record<TimeframeOption, number> = {
+  '7d': 7,
+  '30d': 30,
+  '90d': 90,
+};
+
+const TIMEFRAME_OPTIONS: ReadonlyArray<SegmentedOption<TimeframeOption>> = [
+  { value: '7d', label: '7 days' },
+  { value: '30d', label: '30 days' },
+  { value: '90d', label: '90 days' },
 ];
 
 export default function ProgressScreen() {
-  const insets = useSafeAreaInsets();
-  const { colorScheme } = useColorScheme();
-  const colors = getThemeColors(colorScheme);
-
   const [timeframe, setTimeframe] = useState<TimeframeOption>('7d');
   const [calorieHistory, setCalorieHistory] = useState<DailyCalorieSummary[]>([]);
   const [weightLogs, setWeightLogs] = useState<WeightLog[]>([]);
@@ -48,7 +49,7 @@ export default function ProgressScreen() {
   const [weightError, setWeightError] = useState<string | null>(null);
 
   const loadProgress = useCallback(() => {
-    const daysLimit = TIMEFRAME_ITEMS.find((t) => t.key === timeframe)?.days ?? 7;
+    const daysLimit = TIMEFRAME_DAYS[timeframe];
     const loadedCalories = getDailyCalorieHistory(daysLimit);
     const loadedWeights = getWeightLogs(daysLimit);
     const loadedGoals = getUserGoals();
@@ -85,28 +86,19 @@ export default function ProgressScreen() {
     loadProgress();
   };
 
+  const formatChartLabel = useCallback(
+    (date: string) => (timeframe === '7d' ? getSingleWeekdayLetter(date) : formatShortChartDate(date)),
+    [timeframe]
+  );
+
   const calorieChartData = useMemo(
-    () =>
-      calorieHistory.map((item) => ({
-        label:
-          timeframe === '7d'
-            ? getSingleWeekdayLetter(item.date)
-            : formatShortChartDate(item.date),
-        value: item.calories,
-      })),
-    [calorieHistory, timeframe]
+    () => calorieHistory.map((item) => ({ label: formatChartLabel(item.date), value: item.calories })),
+    [calorieHistory, formatChartLabel]
   );
 
   const weightChartData = useMemo(
-    () =>
-      weightLogs.map((item) => ({
-        label:
-          timeframe === '7d'
-            ? getSingleWeekdayLetter(item.date)
-            : formatShortChartDate(item.date),
-        value: item.weight_kg,
-      })),
-    [weightLogs, timeframe]
+    () => weightLogs.map((item) => ({ label: formatChartLabel(item.date), value: item.weight_kg })),
+    [weightLogs, formatChartLabel]
   );
 
   const averageCalories = useMemo(() => {
@@ -159,30 +151,11 @@ export default function ProgressScreen() {
               </Text>
             </View>
 
-            <View className="flex-row items-center gap-2">
-              {TIMEFRAME_ITEMS.map((option) => {
-                const active = timeframe === option.key;
-                return (
-                  <Pressable
-                    key={option.key}
-                    onPress={() => setTimeframe(option.key)}
-                    className={`flex-1 items-center justify-center rounded-[12px] py-2.5 ${
-                      active
-                        ? 'bg-[#2954E8] dark:bg-[#4F75FF]'
-                        : 'border border-[#E8EBF2] bg-white dark:border-[#252D40] dark:bg-[#141824]'
-                    }`}
-                  >
-                    <Text
-                      className={`text-[12px] font-semibold ${
-                        active ? 'text-white' : 'text-[#575F70] dark:text-slate-300'
-                      }`}
-                    >
-                      {option.label}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
+            <SegmentedControl
+              options={TIMEFRAME_OPTIONS}
+              value={timeframe}
+              onChange={setTimeframe}
+            />
           </View>
 
           <View className={`gap-2.5 rounded-[20px] p-4 ${UI_CLASSES.card}`}>
@@ -257,73 +230,41 @@ export default function ProgressScreen() {
         </View>
       </ScrollView>
 
-      <Modal
+      <SheetModal
         visible={weightModalOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setWeightModalOpen(false)}
+        onClose={() => setWeightModalOpen(false)}
+        title="Log weight"
+        subtitle={formatDashboardDate(getTodayISO())}
+        keyboardAvoiding
+        closeAccessibilityLabel="Close log weight sheet"
       >
-        <View className="flex-1 justify-end">
-          <Pressable
-            onPress={() => setWeightModalOpen(false)}
-            className={`absolute inset-0 ${Z_CLASS.backdrop}`}
-            style={[getLayerStyle('backdrop'), { backgroundColor: colors.backdrop }]}
-          />
+        <StyledInput
+          label="Body weight"
+          value={weightText}
+          onChangeText={(text) => {
+            setWeightText(text);
+            setWeightError(null);
+          }}
+          placeholder="e.g., 72.4"
+          keyboardType="decimal-pad"
+          suffix="kg"
+          tabular
+          autoFocus
+        />
 
-          <View
-            className={`rounded-t-[23px] bg-white px-5 pt-3.5 dark:bg-[#141824] ${Z_CLASS.modal}`}
-            style={[getLayerStyle('modal'), { paddingBottom: Math.max(insets.bottom, 16) + 8 }]}
-          >
-            <View className="mb-3 items-center">
-              <View className="h-1 w-8 rounded-full bg-[#C5CDDC] dark:bg-slate-600" />
-            </View>
+        {weightError ? (
+          <Text className="mt-2 text-[12px] font-medium text-rose-600 dark:text-rose-400">
+            {weightError}
+          </Text>
+        ) : null}
 
-            <View className="mb-1 flex-row items-center justify-between">
-              <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
-                Log weight
-              </Text>
-              <Pressable
-                onPress={() => setWeightModalOpen(false)}
-                hitSlop={8}
-                className="h-[36px] w-[36px] items-center justify-center rounded-[12px] bg-[#F2F4F8] dark:bg-[#1D2333]"
-              >
-                <X size={17} color={colors.textPrimary} />
-              </Pressable>
-            </View>
-
-            <Text className="mb-4 text-[13px] font-medium text-[#575F70] dark:text-slate-400">
-              {formatDashboardDate(getTodayISO())}
-            </Text>
-
-            <StyledInput
-              label="Body weight"
-              value={weightText}
-              onChangeText={(text) => {
-                setWeightText(text);
-                setWeightError(null);
-              }}
-              placeholder="e.g., 72.4"
-              keyboardType="decimal-pad"
-              suffix="kg"
-              tabular
-              autoFocus
-            />
-
-            {weightError ? (
-              <Text className="mt-2 text-[12px] font-medium text-rose-600 dark:text-rose-400">
-                {weightError}
-              </Text>
-            ) : null}
-
-            <Pressable
-              onPress={handleSaveWeight}
-              className="mt-4 h-[48px] items-center justify-center rounded-[14px] bg-[#2954E8] active:opacity-90 dark:bg-[#4F75FF]"
-            >
-              <Text className="text-[14px] font-bold text-white">Save weight</Text>
-            </Pressable>
-          </View>
-        </View>
-      </Modal>
+        <Pressable
+          onPress={handleSaveWeight}
+          className="mt-4 h-[48px] items-center justify-center rounded-[14px] bg-[#2954E8] active:opacity-90 dark:bg-[#4F75FF]"
+        >
+          <Text className="text-[14px] font-bold text-white">Save weight</Text>
+        </Pressable>
+      </SheetModal>
     </ScreenWrapper>
   );
 }

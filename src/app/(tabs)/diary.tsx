@@ -169,32 +169,23 @@ export default function DiaryScreen() {
               </View>
 
               <View className="flex-row gap-1.5">
-                <View className="flex-1 gap-0.5 rounded-[10px] bg-[#F2F4F8] px-2.5 py-2 dark:bg-[#1D2333]">
-                  <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
-                    Carbohydrates
-                  </Text>
-                  <Text className="text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
-                    {Math.round(dailyTotals.carbs)} g
-                  </Text>
-                </View>
-
-                <View className="flex-1 gap-0.5 rounded-[10px] bg-[#F2F4F8] px-2.5 py-2 dark:bg-[#1D2333]">
-                  <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
-                    Protein
-                  </Text>
-                  <Text className="text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
-                    {Math.round(dailyTotals.protein)} g
-                  </Text>
-                </View>
-
-                <View className="flex-1 gap-0.5 rounded-[10px] bg-[#F2F4F8] px-2.5 py-2 dark:bg-[#1D2333]">
-                  <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
-                    Fat
-                  </Text>
-                  <Text className="text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
-                    {Math.round(dailyTotals.fat)} g
-                  </Text>
-                </View>
+                {[
+                  { label: 'Carbohydrates', value: Math.round(dailyTotals.carbs) },
+                  { label: 'Protein', value: Math.round(dailyTotals.protein) },
+                  { label: 'Fat', value: Math.round(dailyTotals.fat) },
+                ].map((macro) => (
+                  <View
+                    key={macro.label}
+                    className="flex-1 gap-0.5 rounded-[10px] bg-[#F2F4F8] px-2.5 py-2 dark:bg-[#1D2333]"
+                  >
+                    <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
+                      {macro.label}
+                    </Text>
+                    <Text className="text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
+                      {macro.value} g
+                    </Text>
+                  </View>
+                ))}
               </View>
             </View>
 

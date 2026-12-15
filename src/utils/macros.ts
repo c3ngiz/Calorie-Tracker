@@ -2,6 +2,15 @@ import type { Food, MacroBreakdown } from '@/types/models';
 
 export type MacroSource = Pick<Food, 'carbs_per_100g' | 'protein_per_100g' | 'fat_per_100g'>;
 
+/**
+ * Returns the configured default portion weight in grams for a food or recipe (fallback 100g).
+ */
+export function getDefaultPortionGrams(food: Pick<Food, 'default_portion_grams'>): number {
+  return food.default_portion_grams && food.default_portion_grams > 0
+    ? food.default_portion_grams
+    : 100;
+}
+
 export interface NormalizedRecipeResult {
   totalGrams: number;
   totalMacros: MacroBreakdown;

@@ -21,16 +21,12 @@ export interface DeleteFoodResult {
 export function getAllFoods(searchQuery?: string): Food[] {
   const db = getDatabase();
   const trimmed = searchQuery?.trim() ?? '';
-
-  if (trimmed.length > 0) {
-    return db.getAllSync<Food>(
-      'SELECT * FROM foods WHERE name LIKE ? ORDER BY is_recipe DESC, name COLLATE NOCASE ASC',
-      [`%${trimmed}%`]
-    );
-  }
+  const whereClause = trimmed.length > 0 ? 'WHERE name LIKE ?' : '';
+  const params = trimmed.length > 0 ? [`%${trimmed}%`] : [];
 
   return db.getAllSync<Food>(
-    'SELECT * FROM foods ORDER BY is_recipe DESC, name COLLATE NOCASE ASC'
+    `SELECT * FROM foods ${whereClause} ORDER BY is_recipe DESC, name COLLATE NOCASE ASC`,
+    params
   );
 }
 
@@ -40,22 +36,8 @@ export function getAllFoods(searchQuery?: string): Food[] {
 export function getRecentFoods(searchQuery?: string, limit = 15): Food[] {
   const db = getDatabase();
   const trimmed = searchQuery?.trim() ?? '';
-
-  if (trimmed.length > 0) {
-    return db.getAllSync<Food>(
-      `SELECT f.*
-       FROM foods f
-       LEFT JOIN (
-         SELECT food_id, MAX(id) AS last_log_id
-         FROM diary_entries
-         GROUP BY food_id
-       ) recent ON recent.food_id = f.id
-       WHERE f.name LIKE ?
-       ORDER BY recent.last_log_id DESC, f.id DESC
-       LIMIT ?`,
-      [`%${trimmed}%`, limit]
-    );
-  }
+  const whereClause = trimmed.length > 0 ? 'WHERE f.name LIKE ?' : '';
+  const params: Array<string | number> = trimmed.length > 0 ? [`%${trimmed}%`, limit] : [limit];
 
   return db.getAllSync<Food>(
     `SELECT f.*
@@ -65,9 +47,10 @@ export function getRecentFoods(searchQuery?: string, limit = 15): Food[] {
        FROM diary_entries
        GROUP BY food_id
      ) recent ON recent.food_id = f.id
+     ${whereClause}
      ORDER BY recent.last_log_id DESC, f.id DESC
      LIMIT ?`,
-    [limit]
+    params
   );
 }
 
