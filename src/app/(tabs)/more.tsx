@@ -36,20 +36,25 @@ export default function MoreScreen() {
   const [expandedRecipeId, setExpandedRecipeId] = useState<number | null>(null);
   const [recipeDetails, setRecipeDetails] = useState<RecipeIngredientWithFood[]>([]);
 
-  const loadData = useCallback(() => {
+  const loadGoals = useCallback(() => {
     const goals = getUserGoals();
     setThemePref(goals.theme_preference);
     setCalorieText(String(goals.calorie_target));
     setCarbsText(String(goals.carbs_target));
     setProteinText(String(goals.protein_target));
     setFatText(String(goals.fat_target));
-    setFoods(getAllFoods(searchQuery));
-  }, [searchQuery]);
+  }, []);
 
   useFocusEffect(
     useCallback(() => {
-      loadData();
-    }, [loadData])
+      loadGoals();
+    }, [loadGoals])
+  );
+
+  useFocusEffect(
+    useCallback(() => {
+      setFoods(getAllFoods(searchQuery));
+    }, [searchQuery])
   );
 
   const handleSelectTheme = (pref: ThemePreference) => {

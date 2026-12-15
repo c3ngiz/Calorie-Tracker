@@ -41,13 +41,8 @@ export default function AddFoodModal() {
 
   useFocusEffect(
     useCallback(() => {
-      const loaded = getAllFoods(searchQuery);
-      setFoods(loaded);
-      if (selectedFood) {
-        const stillExists = loaded.find((f) => f.id === selectedFood.id) ?? null;
-        setSelectedFood(stillExists);
-      }
-    }, [searchQuery, selectedFood])
+      setFoods(getAllFoods(searchQuery));
+    }, [searchQuery])
   );
 
   const grams = parseNumericInput(gramsText) ?? 0;
