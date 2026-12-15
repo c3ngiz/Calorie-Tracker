@@ -1,55 +1,57 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Beef, Bell, Droplet, Droplets, Flame, Minus, Plus, Utensils, Wheat, X } from 'lucide-react-native';
+import { Bell, ChevronRight } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, ScrollView, Text, View } from 'react-native';
 
 import { CalorieRing } from '@/components/CalorieRing';
-import { ProgressBar } from '@/components/ProgressBar';
+import { MealIcon } from '@/components/MealIcon';
+import { NotificationsDrawer } from '@/components/NotificationsDrawer';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { WeekStrip } from '@/components/WeekStrip';
-import { UI_CLASSES, getThemeColors } from '@/constants/theme';
-import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
+import { UI_CLASSES, getCardShadowStyle, getThemeColors } from '@/constants/theme';
 import {
   getDailyCaloriesMapForRange,
   getDailyTotalsForDate,
   getDistinctLoggedDates,
-  getRecentEntriesForDate,
+  getEntriesForDate,
 } from '@/db/diaryQueries';
-import { addWaterForDate, getUserGoals, getWaterForDate } from '@/db/progressQueries';
+import {
+  getLatestWeightLog,
+  getUserGoals,
+  getWaterForDate,
+} from '@/db/progressQueries';
 import {
   MEAL_LABELS,
+  MEAL_TYPES,
   type DiaryEntryWithFood,
   type MacroBreakdown,
+  type MealType,
   type UserGoals,
   type WeekDayStatus,
+  type WeightLog,
 } from '@/types/models';
 import {
   calculateStreak,
+  formatDashboardDate,
   getDayNumber,
-  getDefaultMealTypeForHour,
-  getMonthYearLabel,
+  getRollingDatesISO,
   getTodayISO,
-  getWeekDatesISO,
   getWeekdayShort,
 } from '@/utils/date';
-import { calculateMacrosForPortion } from '@/utils/macros';
+import { calculateMacrosForPortion, sumMacros } from '@/utils/macros';
+
+const DEFAULT_AVATAR = require('../../../assets/images/default-avatar.png');
 
 function getGreetingForHour(hour = new Date().getHours()): string {
   if (hour < 12) {
-    return 'Good morning';
+    return 'Good morning,';
   }
   if (hour < 17) {
-    return 'Good afternoon';
+    return 'Good afternoon,';
   }
-  return 'Good evening';
-}
-
-function getInitials(firstName: string, lastName: string): string {
-  const first = firstName.trim().charAt(0).toUpperCase();
-  const last = lastName.trim().charAt(0).toUpperCase();
-  return `${first}${last}` || 'U';
+  return 'Good evening,';
 }
 
 export default function DashboardScreen() {
@@ -66,7 +68,8 @@ export default function DashboardScreen() {
   const [goals, setGoals] = useState<UserGoals | null>(null);
   const [streak, setStreak] = useState(0);
   const [waterMl, setWaterMl] = useState(0);
-  const [recentMeals, setRecentMeals] = useState<DiaryEntryWithFood[]>([]);
+  const [todayEntries, setTodayEntries] = useState<DiaryEntryWithFood[]>([]);
+  const [latestWeight, setLatestWeight] = useState<WeightLog | null>(null);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [weekCaloriesMap, setWeekCaloriesMap] = useState<
     Map<string, { calories: number; entryCount: number }>
@@ -76,15 +79,16 @@ export default function DashboardScreen() {
 
   const loadDashboard = useCallback(() => {
     const currentToday = getTodayISO();
-    const weekDates = getWeekDatesISO(currentToday);
-    const startISO = weekDates[0];
-    const endISO = weekDates[weekDates.length - 1];
+    const rollingDates = getRollingDatesISO(currentToday, 7);
+    const startISO = rollingDates[0];
+    const endISO = rollingDates[rollingDates.length - 1];
 
     setTotals(getDailyTotalsForDate(currentToday));
     setGoals(getUserGoals());
     setStreak(calculateStreak(getDistinctLoggedDates(), currentToday));
     setWaterMl(getWaterForDate(currentToday));
-    setRecentMeals(getRecentEntriesForDate(currentToday, 6));
+    setTodayEntries(getEntriesForDate(currentToday));
+    setLatestWeight(getLatestWeightLog());
     setWeekCaloriesMap(getDailyCaloriesMapForRange(startISO, endISO));
   }, []);
 
@@ -94,16 +98,13 @@ export default function DashboardScreen() {
     }, [loadDashboard])
   );
 
-  const calorieTarget = goals?.calorie_target ?? 2200;
-  const carbsTarget = goals?.carbs_target ?? 250;
-  const proteinTarget = goals?.protein_target ?? 160;
-  const fatTarget = goals?.fat_target ?? 65;
-  const waterTargetMl = goals?.water_target_ml ?? 2500;
+  const calorieTarget = goals?.calorie_target ?? 2000;
+  const waterTargetMl = goals?.water_target_ml ?? 2000;
   const firstName = goals?.first_name ?? 'Alex';
   const lastName = goals?.last_name ?? 'Morgan';
 
   const weekDays: WeekDayStatus[] = useMemo(() => {
-    const dates = getWeekDatesISO(todayISO);
+    const dates = getRollingDatesISO(todayISO, 7);
     return dates.map((date) => {
       const info = weekCaloriesMap.get(date);
       const calories = info?.calories ?? 0;
@@ -121,28 +122,36 @@ export default function DashboardScreen() {
     });
   }, [todayISO, weekCaloriesMap, calorieTarget]);
 
-  const handleQuickLogFood = () => {
+  const mealSummaries = useMemo(() => {
+    const map: Record<MealType, { calories: number; summary: string }> = {
+      breakfast: { calories: 0, summary: 'Tap to log' },
+      lunch: { calories: 0, summary: 'Tap to log' },
+      evening: { calories: 0, summary: 'Tap to log' },
+      snacks: { calories: 0, summary: 'Tap to log' },
+    };
+
+    for (const mealType of MEAL_TYPES) {
+      const list = todayEntries.filter((e) => e.meal_type === mealType);
+      if (list.length > 0) {
+        const mealTotals = sumMacros(
+          list.map((entry) => calculateMacrosForPortion(entry, entry.grams))
+        );
+        const uniqueNames = Array.from(new Set(list.map((e) => e.food_name)));
+        map[mealType] = {
+          calories: mealTotals.calories,
+          summary: uniqueNames.join(' · '),
+        };
+      }
+    }
+    return map;
+  }, [todayEntries]);
+
+  const handleOpenMealLogger = (mealType: MealType) => {
     router.push({
       pathname: '/modals/add-food',
-      params: {
-        date: todayISO,
-        mealType: getDefaultMealTypeForHour(),
-      },
+      params: { date: todayISO, mealType },
     });
   };
-
-  const handleAdjustWater = (deltaMl: number) => {
-    const next = addWaterForDate(todayISO, deltaMl);
-    setWaterMl(next);
-  };
-
-  const handleNotificationsPress = () => {
-    setNotificationsOpen(true);
-  };
-
-  const remainingKcal = calorieTarget - totals.calories;
-  const remainingWater = Math.max(0, waterTargetMl - waterMl);
-  const hasPendingDailyAction = totals.calories === 0 || remainingWater > 0;
 
   const handleSelectWeekDay = (dateISO: string) => {
     router.push({
@@ -151,6 +160,11 @@ export default function DashboardScreen() {
     });
   };
 
+  const remainingKcal = calorieTarget - totals.calories;
+  const remainingWaterMl = Math.max(0, waterTargetMl - waterMl);
+  const hasWeightToday = latestWeight?.date === todayISO;
+  const hasUnreadNotification = !hasWeightToday || totals.calories === 0 || remainingWaterMl > 0;
+
   return (
     <ScreenWrapper>
       <ScrollView
@@ -158,32 +172,24 @@ export default function DashboardScreen() {
         contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="flex-1 gap-3 px-4 pt-4 pb-4">
+        <View className="flex-1 justify-between gap-4 px-5 pt-3 pb-4">
           <View className="flex-row items-center justify-between gap-3">
             <Pressable
               onPress={() => router.push('/(tabs)/more')}
               className="flex-1 flex-row items-center gap-3 active:opacity-85"
             >
-              {goals?.avatar_uri ? (
-                <Image
-                  source={{ uri: goals.avatar_uri }}
-                  className="h-11 w-11 rounded-full bg-zinc-200 dark:bg-zinc-800"
-                  contentFit="cover"
-                />
-              ) : (
-                <View className="h-11 w-11 items-center justify-center rounded-full border-2 border-emerald-600/30 bg-emerald-500/15 dark:border-emerald-500/35 dark:bg-emerald-500/20">
-                  <Text className="text-sm font-bold tracking-tight text-emerald-700 dark:text-emerald-300">
-                    {getInitials(firstName, lastName)}
-                  </Text>
-                </View>
-              )}
+              <Image
+                source={goals?.avatar_uri ? { uri: goals.avatar_uri } : DEFAULT_AVATAR}
+                className="h-12 w-12 rounded-full bg-[#EAF0FF]"
+                contentFit="cover"
+              />
 
-              <View className="flex-1">
-                <Text className="text-xs font-medium text-zinc-500 dark:text-zinc-400">
+              <View className="flex-1 gap-0.5">
+                <Text className="text-[12px] font-medium text-[#575F70] dark:text-slate-400">
                   {getGreetingForHour()}
                 </Text>
                 <Text
-                  className="text-[19px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50"
+                  className="text-[19px] font-bold tracking-tight text-[#141822] dark:text-slate-50"
                   numberOfLines={1}
                 >
                   {firstName} {lastName}
@@ -192,259 +198,146 @@ export default function DashboardScreen() {
             </Pressable>
 
             <Pressable
-              onPress={handleNotificationsPress}
+              onPress={() => setNotificationsOpen(true)}
               hitSlop={8}
-              accessibilityLabel="Notifications"
-              className="relative h-10 w-10 items-center justify-center rounded-full border border-zinc-200/90 bg-white shadow-sm shadow-zinc-900/5 active:opacity-80 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none"
+              accessibilityLabel="Open notifications"
+              style={getCardShadowStyle(colorScheme)}
+              className="relative h-[45px] w-[45px] items-center justify-center rounded-[13px] border border-[#E8EBF2] bg-white active:opacity-80 dark:border-[#252D40] dark:bg-[#141824]"
             >
-              <Bell size={18} color={colors.textPrimary} />
-              {hasPendingDailyAction ? (
-                <View className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-emerald-500" />
+              <Bell size={19} color={colors.textPrimary} strokeWidth={2} />
+              {hasUnreadNotification ? (
+                <View className="absolute top-2 right-2.5 h-[7px] w-[7px] rounded-full bg-[#2954E8] dark:bg-[#4F75FF]" />
               ) : null}
             </Pressable>
           </View>
 
-          <WeekStrip
-            monthLabel={getMonthYearLabel(todayISO)}
-            streak={streak}
-            days={weekDays}
-            onSelectDay={handleSelectWeekDay}
-          />
-
-          <CalorieRing
-            consumed={totals.calories}
-            target={calorieTarget}
-            onLogFood={handleQuickLogFood}
-          />
-
-          <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
-            <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-              Macros & Hydration
-            </Text>
-
-            <ProgressBar
-              label="Protein"
-              current={totals.protein}
-              target={proteinTarget}
-              unit="g"
-              accent="violet"
-              icon={<Beef size={15} color={colors.protein} />}
-            />
-
-            <ProgressBar
-              label="Carbs"
-              current={totals.carbs}
-              target={carbsTarget}
-              unit="g"
-              accent="sky"
-              icon={<Wheat size={15} color={colors.carbs} />}
-            />
-
-            <ProgressBar
-              label="Fat"
-              current={totals.fat}
-              target={fatTarget}
-              unit="g"
-              accent="amber"
-              icon={<Droplet size={15} color={colors.fat} />}
-            />
-
-            <ProgressBar
-              label="Water"
-              current={waterMl}
-              target={waterTargetMl}
-              unit="ml"
-              accent="water"
-              icon={<Droplets size={15} color={colors.water} />}
-              labelAction={
-                <View className="flex-row items-center gap-1">
-                  <Pressable
-                    onPress={() => handleAdjustWater(-250)}
-                    hitSlop={6}
-                    accessibilityLabel="Subtract 250 ml water"
-                    className="h-5 w-5 items-center justify-center rounded-full bg-zinc-100 active:opacity-80 dark:bg-zinc-800"
-                  >
-                    <Minus size={11} color={colors.textSecondary} />
-                  </Pressable>
-                  <Pressable
-                    onPress={() => handleAdjustWater(250)}
-                    hitSlop={6}
-                    accessibilityLabel="Add 250 ml water"
-                    className="h-5 flex-row items-center gap-0.5 rounded-full bg-blue-800/10 px-1.5 active:opacity-80 dark:bg-blue-500/20"
-                  >
-                    <Plus size={10} color={colors.water} />
-                    <Text className="text-[10px] font-bold text-blue-800 tabular-nums dark:text-blue-400">
-                      250
-                    </Text>
-                  </Pressable>
-                </View>
-              }
-            />
-          </View>
-
-          <View className={`flex-1 p-4 ${UI_CLASSES.card}`}>
-            <View className="mb-2.5 flex-row items-center justify-between">
-              <View className="flex-row items-center gap-2">
-                <Utensils size={15} color={colors.emerald} />
-                <Text className="text-[15px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-                  Recent Meals
-                </Text>
-              </View>
-              <Pressable onPress={() => router.push('/(tabs)/diary')} hitSlop={8}>
-                <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-                  View Diary
-                </Text>
-              </Pressable>
+          <View className="gap-2.5">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+                Today
+              </Text>
+              <Text className="text-[12px] font-semibold text-[#575F70] dark:text-slate-400">
+                {formatDashboardDate(todayISO)}
+              </Text>
             </View>
 
-            {recentMeals.length === 0 ? (
-              <View className="flex-1 items-center justify-center px-3 py-3">
-                <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                  No meals tracked today
-                </Text>
-                <Text className="mt-1 text-center text-xs text-zinc-500 dark:text-zinc-400">
-                  Tap + Log Food above to record your first meal.
-                </Text>
-              </View>
-            ) : (
-              <View className="flex-1 justify-start gap-2">
-                {recentMeals.slice(0, 4).map((entry) => {
-                  const macros = calculateMacrosForPortion(entry, entry.grams);
-                  return (
-                    <View
-                      key={entry.id}
-                      className="flex-row items-center justify-between gap-2 rounded-xl bg-zinc-100/80 px-3 py-2 dark:bg-zinc-800/70"
-                    >
-                      <View className="flex-1">
-                        <View className="flex-row items-center gap-2">
-                          <Text
-                            className="shrink text-sm font-semibold text-zinc-900 dark:text-zinc-50"
-                            numberOfLines={1}
-                          >
-                            {entry.food_name}
-                          </Text>
-                          <View className="rounded-full bg-white px-2 py-0.5 dark:bg-zinc-900">
-                            <Text className="text-[10px] font-semibold text-zinc-600 dark:text-zinc-400">
-                              {MEAL_LABELS[entry.meal_type]}
-                            </Text>
-                          </View>
-                        </View>
-                        <Text className="mt-0.5 text-xs text-zinc-500 tabular-nums dark:text-zinc-400">
-                          {entry.grams}g · P {macros.protein}g · C {macros.carbs}g · F {macros.fat}g
-                        </Text>
-                      </View>
-
-                      <Text className="text-sm font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
-                        {macros.calories} kcal
-                      </Text>
-                    </View>
-                  );
-                })}
-              </View>
-            )}
+            <CalorieRing
+              consumed={totals.calories}
+              target={calorieTarget}
+              carbs={totals.carbs}
+              protein={totals.protein}
+              fat={totals.fat}
+              onPress={() => router.push('/(tabs)/diary')}
+            />
           </View>
-        </View>
-      </ScrollView>
 
-      <Modal
-        visible={notificationsOpen}
-        transparent
-        animationType="fade"
-        onRequestClose={() => setNotificationsOpen(false)}
-      >
-        <View className="flex-1 items-center justify-center px-6">
-          <Pressable
-            onPress={() => setNotificationsOpen(false)}
-            className={`absolute inset-0 bg-black/50 ${Z_CLASS.backdrop}`}
-            style={getLayerStyle('backdrop')}
-          />
-
-          <View
-            className={`w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 ${Z_CLASS.dialog}`}
-            style={getLayerStyle('dialog')}
-          >
-            <View className="mb-3 flex-row items-center justify-between">
-              <View className="flex-row items-center gap-2">
-                <View className="h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15">
-                  <Bell size={16} color={colors.emerald} />
-                </View>
-                <Text className="text-base font-bold text-zinc-900 dark:text-zinc-50">
-                  Today&apos;s Check-In
-                </Text>
-              </View>
+          <View className="gap-2.5">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+                Meal log
+              </Text>
               <Pressable
-                onPress={() => setNotificationsOpen(false)}
+                onPress={() => router.push('/(tabs)/diary')}
                 hitSlop={8}
-                className="h-8 w-8 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800"
+                className="flex-row items-center gap-0.5 py-1 active:opacity-75"
               >
-                <X size={16} color={colors.textPrimary} />
+                <Text className="text-[12px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
+                  View diary
+                </Text>
+                <ChevronRight size={13} color={colors.primary} strokeWidth={2.5} />
               </Pressable>
             </View>
 
             <View className="gap-2.5">
-              <View className="flex-row items-center justify-between rounded-xl bg-zinc-100 px-3.5 py-2.5 dark:bg-zinc-800">
-                <View className="flex-row items-center gap-2">
-                  <Flame size={15} color={colors.emerald} />
-                  <Text className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                    Active Streak
-                  </Text>
-                </View>
-                <Text className="text-sm font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
-                  {streak} {streak === 1 ? 'day' : 'days'}
-                </Text>
+              <View className="flex-row gap-2.5">
+                {(['breakfast', 'lunch'] as const).map((mealType) => {
+                  const info = mealSummaries[mealType];
+                  return (
+                    <Pressable
+                      key={mealType}
+                      onPress={() => handleOpenMealLogger(mealType)}
+                      style={getCardShadowStyle(colorScheme)}
+                      className={`flex-1 gap-1.5 rounded-[16px] p-3 active:opacity-85 ${UI_CLASSES.card}`}
+                    >
+                      <View className="flex-row items-center justify-between">
+                        <MealIcon
+                          mealType={mealType}
+                          size={14}
+                          containerClassName="h-[29px] w-[29px] rounded-[13px]"
+                        />
+                        <Text className="text-[11px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
+                          {info.calories} kcal
+                        </Text>
+                      </View>
+                      <Text className="text-[14px] font-bold text-[#141822] dark:text-slate-50">
+                        {MEAL_LABELS[mealType]}
+                      </Text>
+                      <Text
+                        className="text-[11px] font-medium text-[#575F70] dark:text-slate-400"
+                        numberOfLines={1}
+                      >
+                        {info.summary}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
 
-              <View className="flex-row items-center justify-between rounded-xl bg-zinc-100 px-3.5 py-2.5 dark:bg-zinc-800">
-                <Text className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  Calories
-                </Text>
-                <Text
-                  className={`text-sm font-bold tabular-nums ${
-                    remainingKcal < 0
-                      ? 'text-rose-600 dark:text-rose-400'
-                      : 'text-emerald-700 dark:text-emerald-400'
-                  }`}
-                >
-                  {remainingKcal >= 0
-                    ? `${remainingKcal} kcal left`
-                    : `${Math.abs(remainingKcal)} kcal over`}
-                </Text>
+              <View className="flex-row gap-2.5">
+                {(['evening', 'snacks'] as const).map((mealType) => {
+                  const info = mealSummaries[mealType];
+                  return (
+                    <Pressable
+                      key={mealType}
+                      onPress={() => handleOpenMealLogger(mealType)}
+                      style={getCardShadowStyle(colorScheme)}
+                      className={`flex-1 gap-1.5 rounded-[16px] p-3 active:opacity-85 ${UI_CLASSES.card}`}
+                    >
+                      <View className="flex-row items-center justify-between">
+                        <MealIcon
+                          mealType={mealType}
+                          size={14}
+                          containerClassName="h-[29px] w-[29px] rounded-[13px]"
+                        />
+                        <Text className="text-[11px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
+                          {info.calories} kcal
+                        </Text>
+                      </View>
+                      <Text className="text-[14px] font-bold text-[#141822] dark:text-slate-50">
+                        {MEAL_LABELS[mealType]}
+                      </Text>
+                      <Text
+                        className="text-[11px] font-medium text-[#575F70] dark:text-slate-400"
+                        numberOfLines={1}
+                      >
+                        {info.summary}
+                      </Text>
+                    </Pressable>
+                  );
+                })}
               </View>
-
-              <View className="flex-row items-center justify-between rounded-xl bg-zinc-100 px-3.5 py-2.5 dark:bg-zinc-800">
-                <Text className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                  Hydration
-                </Text>
-                <Text className="text-sm font-bold text-blue-800 tabular-nums dark:text-blue-400">
-                  {remainingWater > 0 ? `${remainingWater} ml left` : 'Goal reached!'}
-                </Text>
-              </View>
-            </View>
-
-            <View className="mt-4 flex-row gap-2.5">
-              <Pressable
-                onPress={() => {
-                  setNotificationsOpen(false);
-                  handleQuickLogFood();
-                }}
-                className="flex-1 items-center rounded-xl bg-emerald-600 py-2.5 active:opacity-90 dark:bg-emerald-500"
-              >
-                <Text className="text-sm font-semibold text-white dark:text-zinc-950">
-                  Log Food
-                </Text>
-              </Pressable>
-              <Pressable
-                onPress={() => setNotificationsOpen(false)}
-                className="flex-1 items-center rounded-xl bg-zinc-100 py-2.5 active:opacity-80 dark:bg-zinc-800"
-              >
-                <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
-                  Dismiss
-                </Text>
-              </Pressable>
             </View>
           </View>
+
+          <WeekStrip
+            streak={streak}
+            days={weekDays}
+            onSelectDay={handleSelectWeekDay}
+          />
         </View>
-      </Modal>
+      </ScrollView>
+
+      <NotificationsDrawer
+        visible={notificationsOpen}
+        streak={streak}
+        hasWeightToday={hasWeightToday}
+        latestWeightKg={latestWeight?.weight_kg ?? null}
+        remainingKcal={remainingKcal}
+        remainingWaterMl={remainingWaterMl}
+        onClose={() => setNotificationsOpen(false)}
+        onOpenProgress={() => router.push('/(tabs)/progress')}
+        onOpenDiary={() => router.push('/(tabs)/diary')}
+      />
     </ScreenWrapper>
   );
 }

@@ -1,133 +1,163 @@
-import { Plus } from 'lucide-react-native';
+import { LinearGradient } from 'expo-linear-gradient';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Svg, { Circle, G } from 'react-native-svg';
 
-import { UI_CLASSES, getThemeColors } from '@/constants/theme';
+import { getCardShadowStyle, getThemeColors } from '@/constants/theme';
 
 interface CalorieRingProps {
   consumed: number;
   target: number;
-  onLogFood: () => void;
+  carbs: number;
+  protein: number;
+  fat: number;
+  onPress?: () => void;
 }
 
-const SIZE = 124;
-const STROKE_WIDTH = 10;
+const SIZE = 87;
+const STROKE_WIDTH = 7;
 const RADIUS = (SIZE - STROKE_WIDTH) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
-const ARC_LENGTH = CIRCUMFERENCE * (260 / 360);
+
+function formatNumber(n: number): string {
+  return Math.round(n).toLocaleString('en-US');
+}
 
 /**
- * 260-degree open-bottom arc gauge displaying daily calorie progress, stats, and primary CTA.
+ * Figma hero cobalt-gradient card showing eaten calories, circular progress ring, and macro tiles.
  */
-export function CalorieRing({ consumed, target, onLogFood }: CalorieRingProps) {
+export function CalorieRing({
+  consumed,
+  target,
+  carbs,
+  protein,
+  fat,
+  onPress,
+}: CalorieRingProps) {
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
 
   const safeConsumed = Number.isFinite(consumed) && consumed > 0 ? Math.round(consumed) : 0;
-  const safeTarget = Number.isFinite(target) && target > 0 ? Math.round(target) : 2200;
+  const safeTarget = Number.isFinite(target) && target > 0 ? Math.round(target) : 2000;
   const delta = safeTarget - safeConsumed;
   const isOver = delta < 0;
 
   const ratio = safeTarget > 0 ? Math.min(1, Math.max(0, safeConsumed / safeTarget)) : 0;
-  const strokeDashoffset = ARC_LENGTH * (1 - ratio);
-  const progressColor = isOver ? colors.danger : colors.emerald;
+  const strokeDashoffset = CIRCUMFERENCE * (1 - ratio);
   const percent = safeTarget > 0 ? Math.round((safeConsumed / safeTarget) * 100) : 0;
 
   return (
-    <View className={`flex-row items-center gap-4 p-4 ${UI_CLASSES.card}`}>
-      <View className="relative items-center justify-center" style={{ width: SIZE, height: SIZE }}>
-        <Svg width={SIZE} height={SIZE}>
-          <G rotation="140" origin={`${SIZE / 2}, ${SIZE / 2}`}>
-            <Circle
-              cx={SIZE / 2}
-              cy={SIZE / 2}
-              r={RADIUS}
-              stroke={colors.trackBg}
-              strokeWidth={STROKE_WIDTH}
-              strokeLinecap="round"
-              strokeDasharray={`${ARC_LENGTH} ${CIRCUMFERENCE}`}
-              fill="transparent"
-            />
-            {ratio > 0 ? (
-              <Circle
-                cx={SIZE / 2}
-                cy={SIZE / 2}
-                r={RADIUS}
-                stroke={progressColor}
-                strokeWidth={STROKE_WIDTH}
-                strokeLinecap="round"
-                strokeDasharray={`${ARC_LENGTH} ${CIRCUMFERENCE}`}
-                strokeDashoffset={strokeDashoffset}
-                fill="transparent"
-              />
-            ) : null}
-          </G>
-        </Svg>
+    <Pressable
+      onPress={onPress}
+      disabled={!onPress}
+      style={[
+        {
+          borderRadius: 23,
+          overflow: 'hidden',
+        },
+        getCardShadowStyle(colorScheme),
+      ]}
+      className="active:opacity-95"
+    >
+      <LinearGradient
+        colors={[colors.heroGradientStart, colors.heroGradientEnd]}
+        start={{ x: 0, y: 0 }}
+        end={{ x: 0.9, y: 0.65 }}
+        style={{
+          padding: 17,
+          gap: 14,
+        }}
+      >
+        <View className="flex-row items-center justify-between gap-3">
+          <View className="flex-1 gap-1">
+            <Text className="text-[13px] font-semibold text-white">Calories eaten</Text>
 
-        <View className="absolute items-center justify-center pb-1">
-          <Text
-            className={`text-[26px] font-extrabold tracking-tight tabular-nums ${
-              isOver ? 'text-rose-600 dark:text-rose-400' : 'text-zinc-900 dark:text-zinc-50'
-            }`}
-          >
-            {Math.abs(delta)}
-          </Text>
-          <Text className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-            {isOver ? 'kcal over' : 'kcal left'}
-          </Text>
-        </View>
+            <View className="flex-row items-baseline gap-1.5">
+              <Text
+                className="text-[42px] leading-[48px] font-bold tracking-tight text-white tabular-nums"
+                numberOfLines={1}
+                adjustsFontSizeToFit
+              >
+                {formatNumber(safeConsumed)}
+              </Text>
+              <Text className="text-[14px] font-semibold text-white">kcal</Text>
+            </View>
 
-        <View
-          className={`absolute bottom-0.5 rounded-full px-2 py-0.5 ${
-            isOver ? 'bg-rose-500/15' : 'bg-emerald-500/10 dark:bg-emerald-500/15'
-          }`}
-        >
-          <Text
-            className={`text-[10px] font-bold tabular-nums ${
-              isOver ? 'text-rose-600 dark:text-rose-400' : 'text-emerald-700 dark:text-emerald-400'
-            }`}
-          >
-            {percent}%
-          </Text>
-        </View>
-      </View>
-
-      <View className="flex-1 gap-2.5">
-        <Text className="text-[11px] font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-          Daily Goal
-        </Text>
-
-        <View className="flex-row gap-2.5">
-          <View className="flex-1 rounded-xl bg-zinc-100/90 px-3 py-2 dark:bg-zinc-800">
-            <Text className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-              Consumed
-            </Text>
-            <Text className="mt-0.5 text-base font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
-              {safeConsumed}
+            <Text className="text-[12px] font-medium text-[#F1F5FF] tabular-nums">
+              {isOver
+                ? `${formatNumber(Math.abs(delta))} kcal over ${formatNumber(safeTarget)}`
+                : `${formatNumber(delta)} kcal left of ${formatNumber(safeTarget)}`}
             </Text>
           </View>
-          <View className="flex-1 rounded-xl bg-zinc-100/90 px-3 py-2 dark:bg-zinc-800">
-            <Text className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400">
-              Target
-            </Text>
-            <Text className="mt-0.5 text-base font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
-              {safeTarget}
-            </Text>
+
+          <View
+            className="relative items-center justify-center"
+            style={{ width: SIZE, height: SIZE }}
+          >
+            <Svg width={SIZE} height={SIZE}>
+              <G rotation="-90" origin={`${SIZE / 2}, ${SIZE / 2}`}>
+                <Circle
+                  cx={SIZE / 2}
+                  cy={SIZE / 2}
+                  r={RADIUS}
+                  stroke="rgba(255, 255, 255, 0.24)"
+                  strokeWidth={STROKE_WIDTH}
+                  fill="transparent"
+                />
+                {ratio > 0 ? (
+                  <Circle
+                    cx={SIZE / 2}
+                    cy={SIZE / 2}
+                    r={RADIUS}
+                    stroke="#FFFFFF"
+                    strokeWidth={STROKE_WIDTH}
+                    strokeLinecap="round"
+                    strokeDasharray={`${CIRCUMFERENCE} ${CIRCUMFERENCE}`}
+                    strokeDashoffset={strokeDashoffset}
+                    fill="transparent"
+                  />
+                ) : null}
+              </G>
+            </Svg>
+            <View className="absolute inset-0 items-center justify-center">
+              <Text className="text-[15px] font-bold text-white tabular-nums">{percent}%</Text>
+            </View>
           </View>
         </View>
 
-        <Pressable
-          onPress={onLogFood}
-          className="flex-row items-center justify-center gap-1.5 rounded-xl bg-emerald-600 py-2.5 active:opacity-90 dark:bg-emerald-500"
-        >
-          <Plus size={15} color={colorScheme === 'dark' ? '#09090B' : '#FFFFFF'} />
-          <Text className="text-[13px] font-semibold text-white dark:text-zinc-950">
-            Log Food
-          </Text>
-        </Pressable>
-      </View>
-    </View>
+        <View className="flex-row items-center gap-1.5">
+          <View
+            className="flex-1 rounded-[11px] p-2"
+            style={{ backgroundColor: colors.heroTileBg }}
+          >
+            <Text className="text-[10px] font-semibold text-white">Carbohydrates</Text>
+            <Text className="mt-1 text-[15px] font-bold text-white tabular-nums">
+              {Math.round(carbs)} g
+            </Text>
+          </View>
+
+          <View
+            className="flex-1 rounded-[11px] p-2"
+            style={{ backgroundColor: colors.heroTileBg }}
+          >
+            <Text className="text-[10px] font-semibold text-white">Protein</Text>
+            <Text className="mt-1 text-[15px] font-bold text-[#C1F0EE] tabular-nums">
+              {Math.round(protein)} g
+            </Text>
+          </View>
+
+          <View
+            className="flex-1 rounded-[11px] p-2"
+            style={{ backgroundColor: colors.heroTileBg }}
+          >
+            <Text className="text-[10px] font-semibold text-white">Fat</Text>
+            <Text className="mt-1 text-[15px] font-bold text-[#B9D9FF] tabular-nums">
+              {Math.round(fat)} g
+            </Text>
+          </View>
+        </View>
+      </LinearGradient>
+    </Pressable>
   );
 }

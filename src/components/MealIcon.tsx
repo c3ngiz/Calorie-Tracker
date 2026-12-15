@@ -1,4 +1,4 @@
-import { Cookie, Moon, Sun, Sunrise } from 'lucide-react-native';
+import { Apple, Moon, Soup, Sunrise } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
 import { View } from 'react-native';
@@ -12,20 +12,13 @@ interface MealIconProps {
   containerClassName?: string;
 }
 
-const MEAL_TINT_CLASSES: Record<MealType, string> = {
-  breakfast: 'bg-emerald-500/10 dark:bg-emerald-500/15',
-  lunch: 'bg-amber-500/10 dark:bg-amber-500/15',
-  evening: 'bg-violet-500/10 dark:bg-violet-500/15',
-  snacks: 'bg-sky-500/10 dark:bg-sky-500/15',
-};
-
 /**
- * Tinted meal-time icon badge shared between Diary sections and MealPickerDrawer.
+ * Cobalt-tinted meal icon badge matching Figma's `#EAF0FF` / `#2954E8` meal cards.
  */
 export function MealIcon({
   mealType,
-  size = 16,
-  containerClassName = 'h-8 w-8 rounded-xl',
+  size = 15,
+  containerClassName = 'h-8 w-8 rounded-[13px]',
 }: MealIconProps) {
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
@@ -33,18 +26,20 @@ export function MealIcon({
   const renderIcon = () => {
     switch (mealType) {
       case 'breakfast':
-        return <Sunrise size={size} color={colors.emerald} />;
+        return <Sunrise size={size} color={colors.primary} strokeWidth={2} />;
       case 'lunch':
-        return <Sun size={size} color={colors.fat} />;
+        return <Soup size={size} color={colors.primary} strokeWidth={2} />;
       case 'evening':
-        return <Moon size={size} color={colors.protein} />;
+        return <Moon size={size} color={colors.primary} strokeWidth={2} />;
       case 'snacks':
-        return <Cookie size={size} color={colors.carbs} />;
+        return <Apple size={size} color={colors.primary} strokeWidth={2} />;
     }
   };
 
   return (
-    <View className={`items-center justify-center ${MEAL_TINT_CLASSES[mealType]} ${containerClassName}`}>
+    <View
+      className={`items-center justify-center bg-[#EAF0FF] dark:bg-[#2954E8]/20 ${containerClassName}`}
+    >
       {renderIcon()}
     </View>
   );
