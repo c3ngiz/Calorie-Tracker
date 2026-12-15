@@ -1,15 +1,16 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Beef, Bell, Droplet, Droplets, Minus, Plus, Utensils, Wheat } from 'lucide-react-native';
+import { Beef, Bell, Droplet, Droplets, Flame, Minus, Plus, Utensils, Wheat, X } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
 
 import { CalorieRing } from '@/components/CalorieRing';
 import { ProgressBar } from '@/components/ProgressBar';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { WeekStrip } from '@/components/WeekStrip';
 import { getThemeColors } from '@/constants/theme';
+import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
 import {
   getDailyCaloriesMapForRange,
   getDailyTotalsForDate,
@@ -66,6 +67,7 @@ export default function DashboardScreen() {
   const [streak, setStreak] = useState(0);
   const [waterMl, setWaterMl] = useState(0);
   const [recentMeals, setRecentMeals] = useState<DiaryEntryWithFood[]>([]);
+  const [notificationsOpen, setNotificationsOpen] = useState(false);
   const [weekCaloriesMap, setWeekCaloriesMap] = useState<
     Map<string, { calories: number; entryCount: number }>
   >(() => new Map());
@@ -135,22 +137,12 @@ export default function DashboardScreen() {
   };
 
   const handleNotificationsPress = () => {
-    const remainingKcal = calorieTarget - totals.calories;
-    const remainingWater = Math.max(0, waterTargetMl - waterMl);
-    const statusLine =
-      remainingKcal >= 0
-        ? `${remainingKcal} kcal remaining today.`
-        : `${Math.abs(remainingKcal)} kcal over today's target.`;
-    const waterLine =
-      remainingWater > 0
-        ? `${remainingWater} ml water left to reach your ${waterTargetMl} ml goal.`
-        : `Daily water goal (${waterTargetMl} ml) reached!`;
-
-    Alert.alert(
-      'Daily Summary',
-      `Streak: ${streak} ${streak === 1 ? 'day' : 'days'}\n${statusLine}\n${waterLine}`
-    );
+    setNotificationsOpen(true);
   };
+
+  const remainingKcal = calorieTarget - totals.calories;
+  const remainingWater = Math.max(0, waterTargetMl - waterMl);
+  const hasPendingDailyAction = totals.calories === 0 || remainingWater > 0;
 
   const handleSelectWeekDay = (dateISO: string) => {
     router.push({
@@ -166,9 +158,12 @@ export default function DashboardScreen() {
         contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="flex-1 gap-3.5 px-4 pt-3 pb-4">
+        <View className="flex-1 gap-3 px-4 pt-4 pb-4">
           <View className="flex-row items-center justify-between gap-3">
-            <View className="flex-1 flex-row items-center gap-3">
+            <Pressable
+              onPress={() => router.push('/(tabs)/more')}
+              className="flex-1 flex-row items-center gap-3 active:opacity-85"
+            >
               {goals?.avatar_uri ? (
                 <Image
                   source={{ uri: goals.avatar_uri }}
@@ -176,8 +171,8 @@ export default function DashboardScreen() {
                   contentFit="cover"
                 />
               ) : (
-                <View className="h-11 w-11 items-center justify-center rounded-full border border-emerald-600/30 bg-emerald-500/10 dark:border-emerald-500/30 dark:bg-emerald-500/15">
-                  <Text className="text-sm font-bold text-emerald-700 dark:text-emerald-400">
+                <View className="h-11 w-11 items-center justify-center rounded-full border-2 border-emerald-600/30 bg-emerald-500/15 dark:border-emerald-500/35 dark:bg-emerald-500/20">
+                  <Text className="text-sm font-bold tracking-tight text-emerald-700 dark:text-emerald-300">
                     {getInitials(firstName, lastName)}
                   </Text>
                 </View>
@@ -188,21 +183,24 @@ export default function DashboardScreen() {
                   {getGreetingForHour()}
                 </Text>
                 <Text
-                  className="text-lg font-bold text-zinc-900 dark:text-zinc-50"
+                  className="text-[19px] font-bold tracking-tight text-zinc-900 dark:text-zinc-50"
                   numberOfLines={1}
                 >
                   {firstName} {lastName}
                 </Text>
               </View>
-            </View>
+            </Pressable>
 
             <Pressable
               onPress={handleNotificationsPress}
               hitSlop={8}
               accessibilityLabel="Notifications"
-              className="h-10 w-10 items-center justify-center rounded-full border border-zinc-200 bg-white active:opacity-80 dark:border-zinc-800 dark:bg-zinc-900"
+              className="relative h-10 w-10 items-center justify-center rounded-full border border-zinc-200/90 bg-white shadow-sm shadow-zinc-900/5 active:opacity-80 dark:border-zinc-800 dark:bg-zinc-900 dark:shadow-none"
             >
               <Bell size={18} color={colors.textPrimary} />
+              {hasPendingDailyAction ? (
+                <View className="absolute top-2 right-2.5 h-2 w-2 rounded-full bg-emerald-500" />
+              ) : null}
             </Pressable>
           </View>
 
@@ -355,6 +353,106 @@ export default function DashboardScreen() {
           </View>
         </View>
       </ScrollView>
+
+      <Modal
+        visible={notificationsOpen}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setNotificationsOpen(false)}
+      >
+        <View className="flex-1 items-center justify-center px-6">
+          <Pressable
+            onPress={() => setNotificationsOpen(false)}
+            className={`absolute inset-0 bg-black/50 ${Z_CLASS.backdrop}`}
+            style={getLayerStyle('backdrop')}
+          />
+
+          <View
+            className={`w-full max-w-sm rounded-2xl border border-zinc-200 bg-white p-5 dark:border-zinc-800 dark:bg-zinc-900 ${Z_CLASS.dialog}`}
+            style={getLayerStyle('dialog')}
+          >
+            <View className="mb-3 flex-row items-center justify-between">
+              <View className="flex-row items-center gap-2">
+                <View className="h-8 w-8 items-center justify-center rounded-full bg-emerald-500/15">
+                  <Bell size={16} color={colors.emerald} />
+                </View>
+                <Text className="text-base font-bold text-zinc-900 dark:text-zinc-50">
+                  Today&apos;s Check-In
+                </Text>
+              </View>
+              <Pressable
+                onPress={() => setNotificationsOpen(false)}
+                hitSlop={8}
+                className="h-8 w-8 items-center justify-center rounded-full bg-zinc-100 dark:bg-zinc-800"
+              >
+                <X size={16} color={colors.textPrimary} />
+              </Pressable>
+            </View>
+
+            <View className="gap-2.5">
+              <View className="flex-row items-center justify-between rounded-xl bg-zinc-100 px-3.5 py-2.5 dark:bg-zinc-800">
+                <View className="flex-row items-center gap-2">
+                  <Flame size={15} color={colors.emerald} />
+                  <Text className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                    Active Streak
+                  </Text>
+                </View>
+                <Text className="text-sm font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
+                  {streak} {streak === 1 ? 'day' : 'days'}
+                </Text>
+              </View>
+
+              <View className="flex-row items-center justify-between rounded-xl bg-zinc-100 px-3.5 py-2.5 dark:bg-zinc-800">
+                <Text className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                  Calories
+                </Text>
+                <Text
+                  className={`text-sm font-bold tabular-nums ${
+                    remainingKcal < 0
+                      ? 'text-rose-600 dark:text-rose-400'
+                      : 'text-emerald-700 dark:text-emerald-400'
+                  }`}
+                >
+                  {remainingKcal >= 0
+                    ? `${remainingKcal} kcal left`
+                    : `${Math.abs(remainingKcal)} kcal over`}
+                </Text>
+              </View>
+
+              <View className="flex-row items-center justify-between rounded-xl bg-zinc-100 px-3.5 py-2.5 dark:bg-zinc-800">
+                <Text className="text-sm font-medium text-zinc-700 dark:text-zinc-300">
+                  Hydration
+                </Text>
+                <Text className="text-sm font-bold text-blue-800 tabular-nums dark:text-blue-400">
+                  {remainingWater > 0 ? `${remainingWater} ml left` : 'Goal reached!'}
+                </Text>
+              </View>
+            </View>
+
+            <View className="mt-4 flex-row gap-2.5">
+              <Pressable
+                onPress={() => {
+                  setNotificationsOpen(false);
+                  handleQuickLogFood();
+                }}
+                className="flex-1 items-center rounded-xl bg-emerald-600 py-2.5 active:opacity-90 dark:bg-emerald-500"
+              >
+                <Text className="text-sm font-semibold text-white dark:text-zinc-950">
+                  Log Food
+                </Text>
+              </Pressable>
+              <Pressable
+                onPress={() => setNotificationsOpen(false)}
+                className="flex-1 items-center rounded-xl bg-zinc-100 py-2.5 active:opacity-80 dark:bg-zinc-800"
+              >
+                <Text className="text-sm font-semibold text-zinc-900 dark:text-zinc-50">
+                  Dismiss
+                </Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
     </ScreenWrapper>
   );
 }
