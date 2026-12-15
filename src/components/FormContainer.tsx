@@ -1,12 +1,6 @@
 import React from 'react';
-import {
-  Platform,
-  ScrollView,
-  type ScrollViewProps,
-  type StyleProp,
-  type ViewStyle,
-} from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { View, type ScrollViewProps, type StyleProp, type ViewStyle } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
 
 interface FormContainerProps extends Omit<ScrollViewProps, 'style' | 'contentContainerStyle'> {
@@ -15,11 +9,13 @@ interface FormContainerProps extends Omit<ScrollViewProps, 'style' | 'contentCon
   contentClassName?: string;
   style?: StyleProp<ViewStyle>;
   contentContainerStyle?: StyleProp<ViewStyle>;
-  keyboardVerticalOffset?: number;
+  bottomOffset?: number;
+  extraKeyboardSpace?: number;
 }
 
 /**
- * Keyboard-safe scrollable container staying at base layer (z-0) so child dropdowns are not trapped.
+ * Keyboard-aware scrollable container staying at base layer (z-0) so child dropdowns are not trapped
+ * and lower inputs automatically scroll cleanly above the soft keyboard.
  */
 export function FormContainer({
   children,
@@ -27,27 +23,23 @@ export function FormContainer({
   contentClassName = '',
   style,
   contentContainerStyle,
-  keyboardVerticalOffset = 0,
+  bottomOffset = 28,
+  extraKeyboardSpace = 16,
   ...scrollProps
 }: FormContainerProps) {
   return (
-    <KeyboardAvoidingView
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-      automaticOffset
-      keyboardVerticalOffset={keyboardVerticalOffset}
-      className={`flex-1 ${Z_CLASS.base} ${className}`.trim()}
-      style={[getLayerStyle('base'), style]}
+    <KeyboardAwareScrollView
+      bottomOffset={bottomOffset}
+      extraKeyboardSpace={extraKeyboardSpace}
+      keyboardShouldPersistTaps="handled"
+      showsVerticalScrollIndicator={false}
+      style={[getLayerStyle('base'), { flex: 1 }, style]}
+      contentContainerStyle={[{ flexGrow: 1 }, contentContainerStyle]}
+      {...scrollProps}
     >
-      <ScrollView
-        keyboardShouldPersistTaps="handled"
-        showsVerticalScrollIndicator={false}
-        className="flex-1"
-        contentContainerClassName={`pb-10 ${contentClassName}`.trim()}
-        contentContainerStyle={contentContainerStyle}
-        {...scrollProps}
-      >
+      <View className={`flex-1 pb-10 ${Z_CLASS.base} ${className} ${contentClassName}`.trim()}>
         {children}
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </View>
+    </KeyboardAwareScrollView>
   );
 }

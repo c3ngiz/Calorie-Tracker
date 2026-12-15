@@ -1,9 +1,11 @@
-import { useFocusEffect, useRouter } from 'expo-router';
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
+import { Calendar, ChevronLeft, ChevronRight, Plus } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
+import { CalendarDrawer } from '@/components/CalendarDrawer';
+import { MealPickerDrawer } from '@/components/MealPickerDrawer';
 import { MealSection } from '@/components/MealSection';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { getThemeColors } from '@/constants/theme';
@@ -16,12 +18,23 @@ import { calculateMacrosForPortion, sumMacros } from '@/utils/macros';
 
 export default function DiaryScreen() {
   const router = useRouter();
+  const params = useLocalSearchParams<{ date?: string }>();
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
 
-  const [selectedDate, setSelectedDate] = useState(getTodayISO);
+  const [selectedDate, setSelectedDate] = useState(() =>
+    typeof params.date === 'string' && params.date ? params.date : getTodayISO()
+  );
   const [entries, setEntries] = useState<DiaryEntryWithFood[]>([]);
   const [goals, setGoals] = useState<UserGoals | null>(null);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [mealPickerOpen, setMealPickerOpen] = useState(false);
+
+  useEffect(() => {
+    if (typeof params.date === 'string' && params.date) {
+      setSelectedDate(params.date);
+    }
+  }, [params.date]);
 
   const loadDiary = useCallback(() => {
     setEntries(getEntriesForDate(selectedDate));
@@ -52,7 +65,8 @@ export default function DiaryScreen() {
     return grouped;
   }, [entries]);
 
-  const handleOpenAddFood = (mealType: MealType) => {
+  const handleSelectMealForAdd = (mealType: MealType) => {
+    setMealPickerOpen(false);
     router.push({
       pathname: '/modals/add-food',
       params: { date: selectedDate, mealType },
@@ -83,17 +97,28 @@ export default function DiaryScreen() {
           <ChevronLeft size={18} color={colors.textPrimary} />
         </Pressable>
 
-        <Pressable
-          onPress={() => setSelectedDate(todayISO)}
-          className="items-center px-3 py-1"
-        >
-          <Text className="text-base font-bold text-zinc-900 dark:text-zinc-50">
-            {displayDate}
-          </Text>
-          <Text className="text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
-            {selectedDate}
-          </Text>
-        </Pressable>
+        <View className="flex-row items-center gap-2">
+          <Pressable
+            onPress={() => setSelectedDate(todayISO)}
+            className="items-center px-2 py-0.5"
+          >
+            <Text className="text-base font-bold text-zinc-900 dark:text-zinc-50">
+              {displayDate}
+            </Text>
+            <Text className="text-[11px] text-zinc-500 tabular-nums dark:text-zinc-400">
+              {selectedDate}
+            </Text>
+          </Pressable>
+
+          <Pressable
+            onPress={() => setCalendarOpen(true)}
+            hitSlop={8}
+            accessibilityLabel="Open month calendar"
+            className="h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 dark:bg-emerald-500/15"
+          >
+            <Calendar size={17} color={colors.emerald} />
+          </Pressable>
+        </View>
 
         <Pressable
           onPress={() => setSelectedDate((prev) => shiftDateISO(prev, 1))}
@@ -107,52 +132,86 @@ export default function DiaryScreen() {
 
       <ScrollView
         className="flex-1"
-        contentContainerClassName="p-4 gap-3.5 pb-10"
+        contentContainerStyle={{ flexGrow: 1 }}
         showsVerticalScrollIndicator={false}
       >
-        <View className="rounded-2xl border border-zinc-200 bg-white p-4 dark:border-zinc-800 dark:bg-zinc-900">
-          <View className="flex-row items-baseline justify-between">
-            <Text className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
-              Daily Summary
-            </Text>
-            <Text className="text-sm font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
-              {dailyTotals.calories} / {calorieTarget} kcal
-            </Text>
+        <View className="flex-1 justify-between px-4 pt-3 pb-4">
+          <View>
+            <View className="border-b border-zinc-200 pb-3.5 dark:border-zinc-800">
+              <View className="flex-row items-baseline justify-between">
+                <Text className="text-xs font-semibold uppercase tracking-wider text-zinc-500 dark:text-zinc-400">
+                  Daily Summary
+                </Text>
+                <Text className="text-sm font-bold text-zinc-900 tabular-nums dark:text-zinc-50">
+                  {dailyTotals.calories} / {calorieTarget} kcal
+                </Text>
+              </View>
+
+              <View className="mt-2.5 flex-row justify-between gap-2">
+                <View className="flex-1">
+                  <Text className="text-xs font-medium text-sky-600 dark:text-sky-400">Carbs</Text>
+                  <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+                    {dailyTotals.carbs}g
+                  </Text>
+                </View>
+                <View className="flex-1 items-center">
+                  <Text className="text-xs font-medium text-violet-600 dark:text-violet-400">
+                    Protein
+                  </Text>
+                  <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+                    {dailyTotals.protein}g
+                  </Text>
+                </View>
+                <View className="flex-1 items-end">
+                  <Text className="text-xs font-medium text-amber-600 dark:text-amber-400">Fat</Text>
+                  <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+                    {dailyTotals.fat}g
+                  </Text>
+                </View>
+              </View>
+            </View>
+
+            <View className="pt-1">
+              {MEAL_TYPES.map((mealType, index) => (
+                <MealSection
+                  key={mealType}
+                  mealType={mealType}
+                  entries={entriesByMeal[mealType]}
+                  onDeleteEntry={handleDeleteEntry}
+                  showDivider={index < MEAL_TYPES.length - 1}
+                />
+              ))}
+            </View>
           </View>
-          <View className="mt-3 flex-row gap-2">
-            <View className="flex-1 rounded-xl bg-zinc-100 px-3 py-2 dark:bg-zinc-800">
-              <Text className="text-xs font-medium text-sky-600 dark:text-sky-400">Carbs</Text>
-              <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                {dailyTotals.carbs}g
+
+          <View className="pt-4">
+            <Pressable
+              onPress={() => setMealPickerOpen(true)}
+              className={`flex-row items-center justify-center gap-2 rounded-xl bg-emerald-600 py-3.5 active:opacity-90 dark:bg-emerald-500 ${Z_CLASS.fab}`}
+              style={getLayerStyle('fab')}
+            >
+              <Plus size={18} color={colorScheme === 'dark' ? '#09090B' : '#FFFFFF'} />
+              <Text className="text-base font-semibold text-white dark:text-zinc-950">
+                Add Meal
               </Text>
-            </View>
-            <View className="flex-1 rounded-xl bg-zinc-100 px-3 py-2 dark:bg-zinc-800">
-              <Text className="text-xs font-medium text-violet-600 dark:text-violet-400">
-                Protein
-              </Text>
-              <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                {dailyTotals.protein}g
-              </Text>
-            </View>
-            <View className="flex-1 rounded-xl bg-zinc-100 px-3 py-2 dark:bg-zinc-800">
-              <Text className="text-xs font-medium text-amber-600 dark:text-amber-400">Fat</Text>
-              <Text className="mt-0.5 text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-                {dailyTotals.fat}g
-              </Text>
-            </View>
+            </Pressable>
           </View>
         </View>
-
-        {MEAL_TYPES.map((mealType) => (
-          <MealSection
-            key={mealType}
-            mealType={mealType}
-            entries={entriesByMeal[mealType]}
-            onAddFood={handleOpenAddFood}
-            onDeleteEntry={handleDeleteEntry}
-          />
-        ))}
       </ScrollView>
+
+      <CalendarDrawer
+        visible={calendarOpen}
+        selectedDate={selectedDate}
+        onSelectDate={setSelectedDate}
+        onClose={() => setCalendarOpen(false)}
+      />
+
+      <MealPickerDrawer
+        visible={mealPickerOpen}
+        dateLabel={`${displayDate} · ${selectedDate}`}
+        onSelectMeal={handleSelectMealForAdd}
+        onClose={() => setMealPickerOpen(false)}
+      />
     </ScreenWrapper>
   );
 }

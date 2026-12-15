@@ -1,4 +1,4 @@
-import { ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react-native';
+import { ChevronDown, ChevronUp, Trash2 } from 'lucide-react-native';
 import { useColorScheme } from 'nativewind';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -10,18 +10,18 @@ import { calculateMacrosForPortion, sumMacros } from '@/utils/macros';
 interface MealSectionProps {
   mealType: MealType;
   entries: ReadonlyArray<DiaryEntryWithFood>;
-  onAddFood: (mealType: MealType) => void;
   onDeleteEntry: (entryId: number) => void;
+  showDivider?: boolean;
 }
 
 /**
- * Collapsible daily meal card displaying logged entries, macro totals, and an add-food action.
+ * Cardless collapsible daily meal section separated by horizontal dividers (MyFitnessPal style).
  */
 export function MealSection({
   mealType,
   entries,
-  onAddFood,
   onDeleteEntry,
+  showDivider = true,
 }: MealSectionProps) {
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
@@ -35,10 +35,14 @@ export function MealSection({
   const sectionTotals = sumMacros(entryMacros.map((item) => item.macros));
 
   return (
-    <View className="rounded-2xl border border-zinc-200 bg-white dark:border-zinc-800 dark:bg-zinc-900">
+    <View
+      className={
+        showDivider ? 'border-b border-zinc-200 pb-3 dark:border-zinc-800' : 'pb-1'
+      }
+    >
       <Pressable
         onPress={() => setCollapsed((prev) => !prev)}
-        className="flex-row items-center justify-between px-4 py-3.5"
+        className="flex-row items-center justify-between py-2.5"
       >
         <View className="flex-row items-center gap-2">
           <Text className="text-base font-bold text-zinc-900 dark:text-zinc-50">
@@ -51,35 +55,23 @@ export function MealSection({
           )}
         </View>
 
-        <View className="flex-row items-center gap-3">
-          <Text className="text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-            {sectionTotals.calories} kcal
-          </Text>
-          <Pressable
-            onPress={() => onAddFood(mealType)}
-            hitSlop={6}
-            className="flex-row items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-1 dark:bg-emerald-500/15"
-          >
-            <Plus size={14} color={colors.emerald} />
-            <Text className="text-xs font-semibold text-emerald-700 dark:text-emerald-400">
-              Add Food
-            </Text>
-          </Pressable>
-        </View>
+        <Text className="text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+          {sectionTotals.calories} kcal
+        </Text>
       </Pressable>
 
       {!collapsed ? (
-        <View className="border-t border-zinc-200 px-4 py-2.5 dark:border-zinc-800">
+        <View className="pt-1">
           {entryMacros.length === 0 ? (
-            <Text className="py-2 text-xs text-zinc-500 dark:text-zinc-400">
+            <Text className="py-1.5 text-xs text-zinc-500 dark:text-zinc-400">
               No foods logged for {MEAL_LABELS[mealType].toLowerCase()}.
             </Text>
           ) : (
-            <View className="gap-2.5">
+            <View className="gap-2">
               {entryMacros.map(({ entry, macros }) => (
                 <View
                   key={entry.id}
-                  className="flex-row items-center justify-between gap-2 rounded-xl bg-zinc-50 px-3 py-2.5 dark:bg-zinc-950"
+                  className="flex-row items-center justify-between gap-2 rounded-xl bg-zinc-100/80 px-3 py-2.5 dark:bg-zinc-900"
                 >
                   <View className="flex-1">
                     <View className="flex-row items-center gap-2">

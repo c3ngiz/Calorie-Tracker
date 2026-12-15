@@ -58,12 +58,22 @@ export interface WeightLog {
   weight_kg: number;
 }
 
+export interface WaterLog {
+  id: number;
+  date: string;
+  amount_ml: number;
+}
+
 export interface UserGoals {
   id: number;
   calorie_target: number;
   carbs_target: number;
   protein_target: number;
   fat_target: number;
+  water_target_ml: number;
+  first_name: string;
+  last_name: string;
+  avatar_uri: string | null;
   theme_preference: ThemePreference;
 }
 
@@ -81,4 +91,21 @@ export interface DailyCalorieSummary extends MacroBreakdown {
 export interface RecipeIngredientInput {
   food: Pick<Food, 'id' | 'name' | 'carbs_per_100g' | 'protein_per_100g' | 'fat_per_100g'>;
   grams: number;
+}
+
+export interface WeekDayStatus {
+  date: string;
+  weekdayLabel: string;
+  dayNumber: number;
+  isToday: boolean;
+  isFuture: boolean;
+  calories: number;
+  hasEntries: boolean;
+  metGoal: boolean;
+}
+
+export interface CalendarGridCell {
+  dateISO: string;
+  dayNumber: number;
+  inCurrentMonth: boolean;
 }

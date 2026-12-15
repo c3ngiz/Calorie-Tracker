@@ -1,7 +1,7 @@
 import React from 'react';
 import { Text, View } from 'react-native';
 
-export type ProgressAccent = 'emerald' | 'sky' | 'violet' | 'amber';
+export type ProgressAccent = 'emerald' | 'sky' | 'violet' | 'amber' | 'water';
 
 interface ProgressBarProps {
   label: string;
@@ -9,6 +9,8 @@ interface ProgressBarProps {
   target: number;
   unit?: string;
   accent?: ProgressAccent;
+  icon?: React.ReactNode;
+  rightAction?: React.ReactNode;
 }
 
 const ACCENT_FILL_CLASSES: Record<ProgressAccent, string> = {
@@ -16,6 +18,7 @@ const ACCENT_FILL_CLASSES: Record<ProgressAccent, string> = {
   sky: 'bg-sky-500',
   violet: 'bg-violet-500',
   amber: 'bg-amber-500',
+  water: 'bg-blue-800 dark:bg-blue-600',
 };
 
 const ACCENT_LABEL_CLASSES: Record<ProgressAccent, string> = {
@@ -23,10 +26,11 @@ const ACCENT_LABEL_CLASSES: Record<ProgressAccent, string> = {
   sky: 'text-sky-600 dark:text-sky-400',
   violet: 'text-violet-600 dark:text-violet-400',
   amber: 'text-amber-600 dark:text-amber-400',
+  water: 'text-blue-800 dark:text-blue-400',
 };
 
 /**
- * Reusable rounded progress bar with tabular-nums readout and fill capped at 100%.
+ * Reusable rounded progress bar with optional leading icon, tabular-nums readout, and fill capped at 100%.
  */
 export function ProgressBar({
   label,
@@ -34,6 +38,8 @@ export function ProgressBar({
   target,
   unit = 'g',
   accent = 'emerald',
+  icon,
+  rightAction,
 }: ProgressBarProps) {
   const safeCurrent = Number.isFinite(current) && current > 0 ? current : 0;
   const safeTarget = Number.isFinite(target) && target > 0 ? target : 0;
@@ -41,15 +47,22 @@ export function ProgressBar({
 
   return (
     <View className="gap-1.5">
-      <View className="flex-row items-baseline justify-between">
-        <Text className={`text-sm font-semibold ${ACCENT_LABEL_CLASSES[accent]}`}>{label}</Text>
-        <Text className="text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
-          {safeCurrent}
-          <Text className="font-normal text-zinc-500 dark:text-zinc-400">
-            {' '}
-            / {safeTarget} {unit}
+      <View className="flex-row items-center justify-between gap-2">
+        <View className="flex-row items-center gap-1.5">
+          {icon}
+          <Text className={`text-sm font-semibold ${ACCENT_LABEL_CLASSES[accent]}`}>{label}</Text>
+        </View>
+
+        <View className="flex-row items-center gap-2">
+          <Text className="text-sm font-semibold text-zinc-900 tabular-nums dark:text-zinc-50">
+            {safeCurrent}
+            <Text className="font-normal text-zinc-500 dark:text-zinc-400">
+              /{safeTarget}
+              {unit}
+            </Text>
           </Text>
-        </Text>
+          {rightAction}
+        </View>
       </View>
 
       <View className="h-2.5 w-full overflow-hidden rounded-full bg-zinc-100 dark:bg-zinc-800">

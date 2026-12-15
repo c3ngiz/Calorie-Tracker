@@ -63,26 +63,60 @@ export function initDatabase(): void {
       weight_kg REAL NOT NULL
     );
 
+    CREATE TABLE IF NOT EXISTS water_logs (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      date TEXT NOT NULL UNIQUE,
+      amount_ml INTEGER NOT NULL DEFAULT 0
+    );
+
     CREATE TABLE IF NOT EXISTS user_goals (
       id INTEGER PRIMARY KEY CHECK (id = 1),
       calorie_target INTEGER NOT NULL DEFAULT 2200,
       carbs_target INTEGER NOT NULL DEFAULT 250,
       protein_target INTEGER NOT NULL DEFAULT 160,
       fat_target INTEGER NOT NULL DEFAULT 65,
+      water_target_ml INTEGER NOT NULL DEFAULT 2500,
+      first_name TEXT NOT NULL DEFAULT 'Alex',
+      last_name TEXT NOT NULL DEFAULT 'Morgan',
+      avatar_uri TEXT,
       theme_preference TEXT NOT NULL DEFAULT 'system' CHECK (theme_preference IN ('system', 'light', 'dark'))
     );
 
     CREATE INDEX IF NOT EXISTS idx_diary_entries_date ON diary_entries(date);
     CREATE INDEX IF NOT EXISTS idx_weight_logs_date ON weight_logs(date);
+    CREATE INDEX IF NOT EXISTS idx_water_logs_date ON water_logs(date);
+  `);
 
+  // Ensure new profile & water columns exist on databases created before update_01.
+  const columns = db.getAllSync<{ name: string }>('PRAGMA table_info(user_goals)');
+  const columnNames = new Set(columns.map((col) => col.name));
+
+  if (!columnNames.has('water_target_ml')) {
+    db.execSync('ALTER TABLE user_goals ADD COLUMN water_target_ml INTEGER NOT NULL DEFAULT 2500;');
+  }
+  if (!columnNames.has('first_name')) {
+    db.execSync("ALTER TABLE user_goals ADD COLUMN first_name TEXT NOT NULL DEFAULT 'Alex';");
+  }
+  if (!columnNames.has('last_name')) {
+    db.execSync("ALTER TABLE user_goals ADD COLUMN last_name TEXT NOT NULL DEFAULT 'Morgan';");
+  }
+  if (!columnNames.has('avatar_uri')) {
+    db.execSync('ALTER TABLE user_goals ADD COLUMN avatar_uri TEXT;');
+  }
+
+  db.execSync(`
     INSERT OR IGNORE INTO user_goals (
       id,
       calorie_target,
       carbs_target,
       protein_target,
       fat_target,
+      water_target_ml,
+      first_name,
+      last_name,
+      avatar_uri,
       theme_preference
-    ) VALUES (1, 2200, 250, 160, 65, 'system');
+    ) VALUES (1, 2200, 250, 160, 65, 2500, 'Alex', 'Morgan', NULL, 'system');
   `);
 
   isInitialized = true;

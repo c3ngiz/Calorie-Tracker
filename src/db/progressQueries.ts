@@ -15,6 +15,10 @@ const DEFAULT_GOALS: UserGoals = {
   carbs_target: 250,
   protein_target: 160,
   fat_target: 65,
+  water_target_ml: 2500,
+  first_name: 'Alex',
+  last_name: 'Morgan',
+  avatar_uri: null,
   theme_preference: 'system',
 };
 
@@ -145,11 +149,15 @@ export interface UpdateUserGoalsInput {
   carbs_target?: number;
   protein_target?: number;
   fat_target?: number;
+  water_target_ml?: number;
+  first_name?: string;
+  last_name?: string;
+  avatar_uri?: string | null;
   theme_preference?: ThemePreference;
 }
 
 /**
- * Updates user goals and/or theme preference and returns the updated row.
+ * Updates user goals, profile fields, and/or theme preference and returns the updated row.
  */
 export function updateUserGoals(input: UpdateUserGoalsInput): UserGoals {
   const current = getUserGoals();
@@ -159,6 +167,10 @@ export function updateUserGoals(input: UpdateUserGoalsInput): UserGoals {
     carbs_target: input.carbs_target ?? current.carbs_target,
     protein_target: input.protein_target ?? current.protein_target,
     fat_target: input.fat_target ?? current.fat_target,
+    water_target_ml: input.water_target_ml ?? current.water_target_ml,
+    first_name: input.first_name ?? current.first_name,
+    last_name: input.last_name ?? current.last_name,
+    avatar_uri: input.avatar_uri !== undefined ? input.avatar_uri : current.avatar_uri,
     theme_preference: input.theme_preference ?? current.theme_preference,
   };
 
@@ -169,6 +181,10 @@ export function updateUserGoals(input: UpdateUserGoalsInput): UserGoals {
          carbs_target = ?,
          protein_target = ?,
          fat_target = ?,
+         water_target_ml = ?,
+         first_name = ?,
+         last_name = ?,
+         avatar_uri = ?,
          theme_preference = ?
      WHERE id = 1`,
     [
@@ -176,9 +192,49 @@ export function updateUserGoals(input: UpdateUserGoalsInput): UserGoals {
       next.carbs_target,
       next.protein_target,
       next.fat_target,
+      next.water_target_ml,
+      next.first_name,
+      next.last_name,
+      next.avatar_uri,
       next.theme_preference,
     ]
   );
 
   return next;
+}
+
+/**
+ * Returns logged water intake in milliliters for a given YYYY-MM-DD date.
+ */
+export function getWaterForDate(date: string): number {
+  const db = getDatabase();
+  const row = db.getFirstSync<{ amount_ml: number }>(
+    'SELECT amount_ml FROM water_logs WHERE date = ?',
+    [date]
+  );
+  return row?.amount_ml ?? 0;
+}
+
+/**
+ * Adjusts logged water intake (ml) for a given YYYY-MM-DD date, clamped at 0ml minimum.
+ */
+export function addWaterForDate(date: string, deltaMl: number): number {
+  const current = getWaterForDate(date);
+  const nextAmount = Math.max(0, Math.round(current + deltaMl));
+  setWaterForDate(date, nextAmount);
+  return nextAmount;
+}
+
+/**
+ * Upserts total water intake in milliliters for a given YYYY-MM-DD date.
+ */
+export function setWaterForDate(date: string, amountMl: number): void {
+  const clamped = Math.max(0, Math.round(amountMl));
+  const db = getDatabase();
+  db.runSync(
+    `INSERT INTO water_logs (date, amount_ml)
+     VALUES (?, ?)
+     ON CONFLICT(date) DO UPDATE SET amount_ml = excluded.amount_ml`,
+    [date, clamped]
+  );
 }

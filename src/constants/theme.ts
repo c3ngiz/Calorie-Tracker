@@ -12,6 +12,7 @@ export interface ThemePalette {
   carbs: string;
   protein: string;
   fat: string;
+  water: string;
   danger: string;
   tabBarBg: string;
   tabBarBorder: string;
@@ -34,6 +35,7 @@ export const THEME_COLORS: Record<ColorSchemeMode, ThemePalette> = {
     carbs: '#0EA5E9', // sky-500
     protein: '#8B5CF6', // violet-500
     fat: '#F59E0B', // amber-500
+    water: '#1E40AF', // blue-800 (deep blue)
     danger: '#E11D48', // rose-600
     tabBarBg: '#FFFFFF',
     tabBarBorder: '#E4E4E7',
@@ -54,6 +56,7 @@ export const THEME_COLORS: Record<ColorSchemeMode, ThemePalette> = {
     carbs: '#38BDF8', // sky-400
     protein: '#A78BFA', // violet-400
     fat: '#FBBF24', // amber-400
+    water: '#2563EB', // blue-600 (deep blue)
     danger: '#FB7185', // rose-400
     tabBarBg: '#18181B',
     tabBarBorder: '#27272A',

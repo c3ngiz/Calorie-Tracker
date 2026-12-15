@@ -1,6 +1,21 @@
-import type { MealType } from '@/types/models';
+import type { CalendarGridCell, MealType } from '@/types/models';
 
 const SHORT_WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
+const MON_FIRST_WEEKDAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+const FULL_MONTHS = [
+  'January',
+  'February',
+  'March',
+  'April',
+  'May',
+  'June',
+  'July',
+  'August',
+  'September',
+  'October',
+  'November',
+  'December',
+] as const;
 const SHORT_MONTHS = [
   'Jan',
   'Feb',
@@ -141,3 +156,80 @@ export function getDefaultMealTypeForHour(hour = new Date().getHours()): MealTyp
   }
   return 'snacks';
 }
+
+/**
+ * Returns the 7 YYYY-MM-DD dates (Mon -> Sun) for the week containing `referenceDateISO`.
+ */
+export function getWeekDatesISO(referenceDateISO = getTodayISO()): string[] {
+  const ref = parseDateISO(referenceDateISO);
+  const mondayOffset = (ref.getDay() + 6) % 7;
+  const monday = new Date(ref.getFullYear(), ref.getMonth(), ref.getDate() - mondayOffset);
+
+  const dates: string[] = [];
+  for (let i = 0; i < 7; i += 1) {
+    const d = new Date(monday.getFullYear(), monday.getMonth(), monday.getDate() + i);
+    dates.push(formatDateISO(d));
+  }
+  return dates;
+}
+
+/**
+ * Returns the short Monday-first weekday label (Mon..Sun) for a YYYY-MM-DD date string.
+ */
+export function getWeekdayShort(dateStr: string): string {
+  const d = parseDateISO(dateStr);
+  return SHORT_WEEKDAYS[d.getDay()];
+}
+
+/**
+ * Returns the day-of-month number (1..31) for a YYYY-MM-DD date string.
+ */
+export function getDayNumber(dateStr: string): number {
+  return parseDateISO(dateStr).getDate();
+}
+
+/**
+ * Formats a YYYY-MM-DD date (or year/month) as "Month YYYY", e.g., "December 2026".
+ */
+export function getMonthYearLabel(dateStr: string): string {
+  const d = parseDateISO(dateStr);
+  return `${FULL_MONTHS[d.getMonth()]} ${d.getFullYear()}`;
+}
+
+/**
+ * Shifts a YYYY-MM-DD date string to the 1st of the month shifted by `deltaMonths`.
+ */
+export function shiftMonthISO(dateStr: string, deltaMonths: number): string {
+  const d = parseDateISO(dateStr);
+  const shifted = new Date(d.getFullYear(), d.getMonth() + deltaMonths, 1);
+  return formatDateISO(shifted);
+}
+
+/**
+ * Builds a Monday-first calendar grid (35 or 42 cells) for the month of `monthAnchorISO`.
+ */
+export function getMonthCalendarGrid(monthAnchorISO: string): CalendarGridCell[] {
+  const anchor = parseDateISO(monthAnchorISO);
+  const year = anchor.getFullYear();
+  const month = anchor.getMonth();
+
+  const firstOfMonth = new Date(year, month, 1);
+  const lastOfMonth = new Date(year, month + 1, 0);
+  const leadingDays = (firstOfMonth.getDay() + 6) % 7;
+  const totalDays = leadingDays + lastOfMonth.getDate();
+  const cellCount = totalDays <= 35 ? 35 : 42;
+
+  const grid: CalendarGridCell[] = [];
+  for (let i = 0; i < cellCount; i += 1) {
+    const dayOffset = i - leadingDays + 1;
+    const cellDate = new Date(year, month, dayOffset);
+    grid.push({
+      dateISO: formatDateISO(cellDate),
+      dayNumber: cellDate.getDate(),
+      inCurrentMonth: cellDate.getMonth() === month && cellDate.getFullYear() === year,
+    });
+  }
+  return grid;
+}
+
+export { MON_FIRST_WEEKDAYS };
