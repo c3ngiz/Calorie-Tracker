@@ -1,7 +1,7 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { IconCheck, IconPlus, IconSearch, IconX } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 
 import { FormContainer } from '@/components/FormContainer';
@@ -10,7 +10,7 @@ import { SegmentedControl, type SegmentedOption } from '@/components/SegmentedCo
 import { StyledInput } from '@/components/StyledInput';
 import { UI_CLASSES, getThemeColors } from '@/constants/theme';
 import { addDiaryEntry } from '@/db/diaryQueries';
-import { getAllFoods } from '@/db/foodQueries';
+import { getAllFoods, getFoodById } from '@/db/foodQueries';
 import { MEAL_LABELS, MEAL_TYPES, type Food, type MealType } from '@/types/models';
 import { getDefaultMealTypeForHour, getTodayISO } from '@/utils/date';
 import {
@@ -31,7 +31,7 @@ const MEAL_OPTIONS: ReadonlyArray<SegmentedOption<MealType>> = MEAL_TYPES.map((t
 
 export default function AddFoodModal() {
   const router = useRouter();
-  const params = useLocalSearchParams<{ date?: string; mealType?: string }>();
+  const params = useLocalSearchParams<{ date?: string; mealType?: string; foodId?: string }>();
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
 
@@ -46,6 +46,23 @@ export default function AddFoodModal() {
   const [selectedFood, setSelectedFood] = useState<Food | null>(null);
   const [gramsText, setGramsText] = useState('100');
   const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (typeof params.foodId !== 'string' || !params.foodId) {
+      return;
+    }
+    const parsedId = Number(params.foodId);
+    if (!Number.isInteger(parsedId) || parsedId <= 0) {
+      return;
+    }
+    const food = getFoodById(parsedId);
+    if (!food) {
+      return;
+    }
+    setSelectedFood(food);
+    setGramsText(String(Math.round(getDefaultPortionGrams(food))));
+    setError(null);
+  }, [params.foodId]);
 
   useFocusEffect(
     useCallback(() => {
@@ -86,20 +103,20 @@ export default function AddFoodModal() {
 
   return (
     <ScreenWrapper edges={['top', 'bottom', 'left', 'right']}>
-      <View className="flex-row items-center justify-between border-b border-[#E8EBF2] bg-white px-5 py-3.5 dark:border-[#252D40] dark:bg-[#141824]">
+      <View className="flex-row items-center justify-between border-b border-[#E8EBF2] bg-white px-5 py-3.5 dark:border-[#414858] dark:bg-[#2C313C]">
         <View>
-          <Text className="text-[18px] font-bold text-[#141822] dark:text-slate-50">
+          <Text className="text-[18px] font-bold text-[#141822] dark:text-[#F2F5FC]">
             Log food (custom grams)
           </Text>
-          <Text className="text-[12px] text-[#575F70] tabular-nums dark:text-slate-400">
-            {targetDate} Â· {MEAL_LABELS[mealType]}
+          <Text className="text-[12px] text-[#575F70] tabular-nums dark:text-[#B6C2D7]">
+            {targetDate} · {MEAL_LABELS[mealType]}
           </Text>
         </View>
         <Pressable
           onPress={() => router.back()}
           hitSlop={10}
           accessibilityLabel="Close log food modal"
-          className="h-9 w-9 items-center justify-center rounded-[12px] bg-[#F2F4F8] dark:bg-[#1D2333]"
+          className="h-9 w-9 items-center justify-center rounded-[12px] bg-[#F2F4F8] dark:bg-[#373D4B]"
         >
           <IconX size={18} color={colors.textPrimary} strokeWidth={1.8} />
         </Pressable>
@@ -114,17 +131,17 @@ export default function AddFoodModal() {
         />
 
         {selectedFood ? (
-          <View className="gap-3 rounded-[18px] border border-[#2954E8] bg-white p-4 dark:border-[#4F75FF] dark:bg-[#141824]">
+          <View className="gap-3 rounded-[18px] border border-[#2954E8] bg-white p-4 dark:border-[#ADB9FF] dark:bg-[#2C313C]">
             <View className="flex-row items-center justify-between">
               <View className="flex-1 pr-2">
-                <Text className="text-[10px] font-bold tracking-[1.2px] text-[#2954E8] uppercase dark:text-[#6B8CFF]">
+                <Text className="text-[10px] font-bold tracking-[1.2px] text-[#2954E8] uppercase dark:text-[#ADB9FF]">
                   Selected {selectedFood.is_recipe === 1 ? 'Recipe' : 'Food'}
                 </Text>
-                <Text className="mt-0.5 text-[18px] font-bold text-[#141822] dark:text-slate-50">
+                <Text className="mt-0.5 text-[18px] font-bold text-[#141822] dark:text-[#F2F5FC]">
                   {selectedFood.name}
                 </Text>
               </View>
-              <Text className="text-[22px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
+              <Text className="text-[22px] font-bold text-[#141822] tabular-nums dark:text-[#F2F5FC]">
                 {portionPreview.calories} kcal
               </Text>
             </View>
@@ -137,12 +154,12 @@ export default function AddFoodModal() {
               ].map((macro) => (
                 <View
                   key={macro.label}
-                  className="flex-1 rounded-[10px] bg-[#F2F4F8] px-3 py-2 dark:bg-[#1D2333]"
+                  className="flex-1 rounded-[10px] bg-[#F2F4F8] px-3 py-2 dark:bg-[#373D4B]"
                 >
-                  <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
+                  <Text className="text-[10px] font-semibold text-[#575F70] dark:text-[#B6C2D7]">
                     {macro.label}
                   </Text>
-                  <Text className="mt-0.5 text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
+                  <Text className="mt-0.5 text-[14px] font-bold text-[#141822] tabular-nums dark:text-[#F2F5FC]">
                     {macro.value} g
                   </Text>
                 </View>
@@ -167,7 +184,7 @@ export default function AddFoodModal() {
 
               <Pressable
                 onPress={handleLogFood}
-                className="h-[46px] items-center justify-center rounded-[12px] bg-[#2954E8] px-5 active:opacity-90 dark:bg-[#4F75FF]"
+                className="h-[46px] items-center justify-center rounded-[12px] bg-[#2954E8] px-5 active:opacity-90 dark:bg-[#5969C7]"
               >
                 <Text className="text-[14px] font-bold text-white">Add entry</Text>
               </Pressable>
@@ -183,25 +200,25 @@ export default function AddFoodModal() {
 
         <View className={`gap-3 p-4 ${UI_CLASSES.card}`}>
           <View className="flex-row items-center justify-between">
-            <Text className="text-[15px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+            <Text className="text-[15px] font-bold tracking-tight text-[#141822] dark:text-[#F2F5FC]">
               Foods &amp; Recipes
             </Text>
             <View className="flex-row gap-2">
               <Pressable
                 onPress={() => router.push('/modals/create-food')}
-                className="flex-row items-center gap-1 rounded-full bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#2954E8]/20"
+                className="flex-row items-center gap-1 rounded-full bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#3B4368]"
               >
-                <IconPlus size={12} color={colors.primary} strokeWidth={2} />
-                <Text className="text-[11px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
+                <IconPlus size={12} color={colors.primaryAccent} strokeWidth={2} />
+                <Text className="text-[11px] font-bold text-[#2954E8] dark:text-[#ADB9FF]">
                   New food
                 </Text>
               </Pressable>
               <Pressable
                 onPress={() => router.push('/modals/create-recipe')}
-                className="flex-row items-center gap-1 rounded-full bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#2954E8]/20"
+                className="flex-row items-center gap-1 rounded-full bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#3B4368]"
               >
-                <IconPlus size={12} color={colors.primary} strokeWidth={2} />
-                <Text className="text-[11px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
+                <IconPlus size={12} color={colors.primaryAccent} strokeWidth={2} />
+                <Text className="text-[11px] font-bold text-[#2954E8] dark:text-[#ADB9FF]">
                   New recipe
                 </Text>
               </Pressable>
@@ -219,7 +236,7 @@ export default function AddFoodModal() {
           />
 
           {foods.length === 0 ? (
-            <Text className="py-5 text-center text-[13px] text-[#575F70] dark:text-slate-400">
+            <Text className="py-5 text-center text-[13px] text-[#575F70] dark:text-[#B6C2D7]">
               No foods found. Create a food or recipe using the shortcuts above.
             </Text>
           ) : (
@@ -240,32 +257,34 @@ export default function AddFoodModal() {
                     }}
                     className={`flex-row items-center justify-between rounded-[12px] border px-3 py-2.5 ${
                       isSelected
-                        ? 'border-[#2954E8] bg-[#EAF0FF] dark:border-[#4F75FF] dark:bg-[#2954E8]/20'
-                        : 'border-[#E8EBF2] bg-white dark:border-[#252D40] dark:bg-[#141824]'
+                        ? 'border-[#2954E8] bg-[#EAF0FF] dark:border-[#ADB9FF] dark:bg-[#3B4368]'
+                        : 'border-[#E8EBF2] bg-white dark:border-[#414858] dark:bg-[#2C313C]'
                     }`}
                   >
                     <View className="flex-1 pr-2">
                       <View className="flex-row items-center gap-2">
                         <Text
-                          className="shrink text-[13px] font-bold text-[#141822] dark:text-slate-50"
+                          className="shrink text-[13px] font-bold text-[#141822] dark:text-[#F2F5FC]"
                           numberOfLines={1}
                         >
                           {food.name}
                         </Text>
                         {food.is_recipe === 1 ? (
-                          <View className="rounded-full bg-[#EAF0FF] px-2 py-0.5 dark:bg-[#2954E8]/20">
-                            <Text className="text-[10px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
+                          <View className="rounded-full bg-[#EAF0FF] px-2 py-0.5 dark:bg-[#3B4368]">
+                            <Text className="text-[10px] font-bold text-[#2954E8] dark:text-[#ADB9FF]">
                               Recipe
                             </Text>
                           </View>
                         ) : null}
                       </View>
-                      <Text className="mt-0.5 text-[11px] text-[#575F70] tabular-nums dark:text-slate-400">
-                        {kcalPer100} kcal/100g Â· C {food.carbs_per_100g}g Â· P{' '}
-                        {food.protein_per_100g}g Â· F {food.fat_per_100g}g
+                      <Text className="mt-0.5 text-[11px] text-[#575F70] tabular-nums dark:text-[#B6C2D7]">
+                        {kcalPer100} kcal/100g · C {food.carbs_per_100g}g · P{' '}
+                        {food.protein_per_100g}g · F {food.fat_per_100g}g
                       </Text>
                     </View>
-                    {isSelected ? <IconCheck size={17} color={colors.primary} strokeWidth={2.2} /> : null}
+                    {isSelected ? (
+                      <IconCheck size={17} color={colors.primaryAccent} strokeWidth={2.2} />
+                    ) : null}
                   </Pressable>
                 );
               })}

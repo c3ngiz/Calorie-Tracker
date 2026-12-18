@@ -2,6 +2,8 @@ export type MealType = 'breakfast' | 'lunch' | 'evening' | 'snacks';
 
 export type ThemePreference = 'system' | 'light' | 'dark';
 
+export type UnitSystem = 'metric' | 'imperial';
+
 export const MEAL_TYPES: readonly MealType[] = ['breakfast', 'lunch', 'evening', 'snacks'] as const;
 
 export const MEAL_LABELS: Record<MealType, string> = {
@@ -78,6 +80,7 @@ export interface UserGoals {
   last_name: string;
   avatar_uri: string | null;
   theme_preference: ThemePreference;
+  unit_system: UnitSystem;
   meal_reminders_enabled: number;
   weight_reminders_enabled: number;
 }

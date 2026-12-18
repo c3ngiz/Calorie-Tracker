@@ -6,6 +6,7 @@ import type {
   DiaryEntryWithFood,
   Food,
   ThemePreference,
+  UnitSystem,
   UserGoals,
   WaterLog,
   WeightLog,
@@ -23,6 +24,7 @@ const DEFAULT_GOALS: UserGoals = {
   last_name: 'Morgan',
   avatar_uri: null,
   theme_preference: 'system',
+  unit_system: 'metric',
   meal_reminders_enabled: 1,
   weight_reminders_enabled: 1,
 };
@@ -93,6 +95,14 @@ export function upsertWeightLog(date: string, weightKg: number): void {
 }
 
 /**
+ * Deletes a single body weight log by ID.
+ */
+export function deleteWeightLog(id: number): void {
+  const db = getDatabase();
+  db.runSync('DELETE FROM weight_logs WHERE id = ?', [id]);
+}
+
+/**
  * Fetches user daily macro targets and theme preference from the singleton goals row.
  */
 export function getUserGoals(): UserGoals {
@@ -104,6 +114,7 @@ export function getUserGoals(): UserGoals {
   return {
     ...DEFAULT_GOALS,
     ...row,
+    unit_system: row.unit_system === 'imperial' ? 'imperial' : 'metric',
     meal_reminders_enabled: row.meal_reminders_enabled ?? 1,
     weight_reminders_enabled: row.weight_reminders_enabled ?? 1,
   };
@@ -119,6 +130,7 @@ export interface UpdateUserGoalsInput {
   last_name?: string;
   avatar_uri?: string | null;
   theme_preference?: ThemePreference;
+  unit_system?: UnitSystem;
   meal_reminders_enabled?: number;
   weight_reminders_enabled?: number;
 }
@@ -139,6 +151,7 @@ export function updateUserGoals(input: UpdateUserGoalsInput): UserGoals {
     last_name: input.last_name ?? current.last_name,
     avatar_uri: input.avatar_uri !== undefined ? input.avatar_uri : current.avatar_uri,
     theme_preference: input.theme_preference ?? current.theme_preference,
+    unit_system: input.unit_system ?? current.unit_system,
     meal_reminders_enabled:
       input.meal_reminders_enabled ?? current.meal_reminders_enabled,
     weight_reminders_enabled:
@@ -157,6 +170,7 @@ export function updateUserGoals(input: UpdateUserGoalsInput): UserGoals {
          last_name = ?,
          avatar_uri = ?,
          theme_preference = ?,
+         unit_system = ?,
          meal_reminders_enabled = ?,
          weight_reminders_enabled = ?
      WHERE id = 1`,
@@ -170,6 +184,7 @@ export function updateUserGoals(input: UpdateUserGoalsInput): UserGoals {
       next.last_name,
       next.avatar_uri,
       next.theme_preference,
+      next.unit_system,
       next.meal_reminders_enabled,
       next.weight_reminders_enabled,
     ]
@@ -218,4 +233,108 @@ export function exportTrackingSnapshot(): string {
     water_logs: db.getAllSync<WaterLog>('SELECT * FROM water_logs ORDER BY date ASC'),
   };
   return JSON.stringify(snapshot, null, 2);
+}
+
+/**
+ * Restores a previously exported tracking snapshot JSON inside a transaction.
+ */
+export function importTrackingSnapshot(rawJson: string): void {
+  const parsed = JSON.parse(rawJson) as Partial<{
+    goals: Partial<UserGoals>;
+    foods: Food[];
+    diary_entries: DiaryEntry[];
+    weight_logs: WeightLog[];
+    water_logs: WaterLog[];
+  }>;
+
+  if (!parsed || typeof parsed !== 'object' || !Array.isArray(parsed.foods)) {
+    throw new Error('Invalid Calorie Tracker backup JSON.');
+  }
+
+  const db = getDatabase();
+  db.withTransactionSync(() => {
+    db.execSync(`
+      DELETE FROM diary_entries;
+      DELETE FROM recipe_ingredients;
+      DELETE FROM foods;
+      DELETE FROM weight_logs;
+      DELETE FROM water_logs;
+    `);
+
+    if (parsed.goals) {
+      updateUserGoals({
+        calorie_target: parsed.goals.calorie_target ?? DEFAULT_GOALS.calorie_target,
+        carbs_target: parsed.goals.carbs_target ?? DEFAULT_GOALS.carbs_target,
+        protein_target: parsed.goals.protein_target ?? DEFAULT_GOALS.protein_target,
+        fat_target: parsed.goals.fat_target ?? DEFAULT_GOALS.fat_target,
+        water_target_ml: parsed.goals.water_target_ml ?? DEFAULT_GOALS.water_target_ml,
+        first_name: parsed.goals.first_name ?? DEFAULT_GOALS.first_name,
+        last_name: parsed.goals.last_name ?? DEFAULT_GOALS.last_name,
+        avatar_uri: parsed.goals.avatar_uri ?? null,
+        theme_preference: parsed.goals.theme_preference ?? DEFAULT_GOALS.theme_preference,
+        unit_system: parsed.goals.unit_system === 'imperial' ? 'imperial' : 'metric',
+        meal_reminders_enabled: parsed.goals.meal_reminders_enabled ?? 1,
+        weight_reminders_enabled: parsed.goals.weight_reminders_enabled ?? 1,
+      });
+    }
+
+    for (const f of parsed.foods ?? []) {
+      db.runSync(
+        `INSERT INTO foods (id, name, carbs_per_100g, protein_per_100g, fat_per_100g, is_recipe, default_portion_grams, servings, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          f.id,
+          f.name,
+          f.carbs_per_100g,
+          f.protein_per_100g,
+          f.fat_per_100g,
+          f.is_recipe ?? 0,
+          f.default_portion_grams ?? 100,
+          f.servings ?? 1,
+          f.created_at ?? new Date().toISOString(),
+        ]
+      );
+    }
+
+    for (const entry of parsed.diary_entries ?? []) {
+      db.runSync(
+        `INSERT INTO diary_entries (id, date, meal_type, food_id, grams, created_at)
+         VALUES (?, ?, ?, ?, ?, ?)`,
+        [entry.id, entry.date, entry.meal_type, entry.food_id, entry.grams, entry.created_at]
+      );
+    }
+
+    for (const w of parsed.weight_logs ?? []) {
+      db.runSync('INSERT INTO weight_logs (id, date, weight_kg) VALUES (?, ?, ?)', [
+        w.id,
+        w.date,
+        w.weight_kg,
+      ]);
+    }
+
+    for (const wt of parsed.water_logs ?? []) {
+      db.runSync('INSERT INTO water_logs (id, date, amount_ml) VALUES (?, ?, ?)', [
+        wt.id,
+        wt.date,
+        wt.amount_ml,
+      ]);
+    }
+  });
+}
+
+/**
+ * Clears all local tracking logs and foods while resetting user goals to defaults.
+ */
+export function resetLocalData(): void {
+  const db = getDatabase();
+  db.withTransactionSync(() => {
+    db.execSync(`
+      DELETE FROM diary_entries;
+      DELETE FROM recipe_ingredients;
+      DELETE FROM foods;
+      DELETE FROM weight_logs;
+      DELETE FROM water_logs;
+    `);
+    updateUserGoals({ ...DEFAULT_GOALS });
+  });
 }

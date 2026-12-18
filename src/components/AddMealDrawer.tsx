@@ -132,7 +132,7 @@ export function AddMealDrawer({
       />
 
       <View className="mb-2 flex-row items-center justify-between">
-        <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+        <Text className="text-[13px] font-bold text-[#141822] dark:text-[#F2F5FC]">
           {searchQuery.trim() ? 'Matching items' : 'Recent items'}
         </Text>
 
@@ -146,13 +146,13 @@ export function AddMealDrawer({
                   onPress={() => setMultiplier(m)}
                   className={`rounded-[8px] px-2 py-0.5 ${
                     isActive
-                      ? 'bg-[#2954E8] dark:bg-[#4F75FF]'
-                      : 'bg-[#F2F4F8] dark:bg-[#1D2333]'
+                      ? 'bg-[#2954E8] dark:bg-[#5969C7]'
+                      : 'bg-[#F2F4F8] dark:bg-[#373D4B]'
                   }`}
                 >
                   <Text
                     className={`text-[10px] font-bold tabular-nums ${
-                      isActive ? 'text-white' : 'text-[#575F70] dark:text-slate-300'
+                      isActive ? 'text-white' : 'text-[#575F70] dark:text-[#B6C2D7]'
                     }`}
                   >
                     {m}Ã—
@@ -162,9 +162,9 @@ export function AddMealDrawer({
             })}
             <Pressable
               onPress={handleOpenCustomModal}
-              className="ml-0.5 rounded-[8px] bg-[#EAF0FF] px-2 py-0.5 dark:bg-[#2954E8]/20"
+              className="ml-0.5 rounded-[8px] bg-[#EAF0FF] px-2 py-0.5 dark:bg-[#3B4368]"
             >
-              <Text className="text-[10px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
+              <Text className="text-[10px] font-bold text-[#2954E8] dark:text-[#ADB9FF]">
                 Custom g
               </Text>
             </Pressable>
@@ -173,11 +173,11 @@ export function AddMealDrawer({
       </View>
 
       {foods.length === 0 ? (
-        <View className="mb-3.5 items-center rounded-[14px] border border-dashed border-[#E8EBF2] px-4 py-5 dark:border-[#252D40]">
-          <Text className="text-[13px] font-semibold text-[#141822] dark:text-slate-50">
+        <View className="mb-3.5 items-center rounded-[14px] border border-dashed border-[#E8EBF2] px-4 py-5 dark:border-[#414858]">
+          <Text className="text-[13px] font-semibold text-[#141822] dark:text-[#F2F5FC]">
             {searchQuery.trim() ? 'No matching items' : 'Your food library is empty'}
           </Text>
-          <Text className="mt-1 text-center text-[12px] text-[#575F70] dark:text-slate-400">
+          <Text className="mt-1 text-center text-[12px] text-[#575F70] dark:text-[#B6C2D7]">
             Create a food or recipe once to log it here in one tap.
           </Text>
           <View className="mt-3 flex-row gap-2">
@@ -186,7 +186,7 @@ export function AddMealDrawer({
                 onClose();
                 router.push('/modals/create-food');
               }}
-              className="flex-row items-center gap-1 rounded-[11px] bg-[#2954E8] px-3.5 py-2 dark:bg-[#4F75FF]"
+              className="flex-row items-center gap-1 rounded-[11px] bg-[#2954E8] px-3.5 py-2 dark:bg-[#5969C7]"
             >
               <IconPlus size={14} color="#FFFFFF" strokeWidth={2} />
               <Text className="text-[12px] font-bold text-white">New food</Text>
@@ -196,10 +196,10 @@ export function AddMealDrawer({
                 onClose();
                 router.push('/modals/create-recipe');
               }}
-              className="flex-row items-center gap-1 rounded-[11px] bg-[#EAF0FF] px-3.5 py-2 dark:bg-[#2954E8]/20"
+              className="flex-row items-center gap-1 rounded-[11px] bg-[#EAF0FF] px-3.5 py-2 dark:bg-[#3B4368]"
             >
-              <IconPlus size={14} color={colors.primary} strokeWidth={2} />
-              <Text className="text-[12px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
+              <IconPlus size={14} color={colors.primaryAccent} strokeWidth={2} />
+              <Text className="text-[12px] font-bold text-[#2954E8] dark:text-[#ADB9FF]">
                 New recipe
               </Text>
             </Pressable>
@@ -229,42 +229,42 @@ export function AddMealDrawer({
                   onPress={() => setSelectedFood(food)}
                   className={`flex-row items-center gap-2.5 rounded-[12px] border px-2.5 py-2 ${
                     isSelected
-                      ? 'border-[#E8EBF2] bg-[#EAF0FF] dark:border-[#252D40] dark:bg-[#2954E8]/20'
-                      : 'border-[#E8EBF2] bg-white dark:border-[#252D40] dark:bg-[#141824]'
+                      ? 'border-[#E8EBF2] bg-[#EAF0FF] dark:border-[#414858] dark:bg-[#3B4368]'
+                      : 'border-[#E8EBF2] bg-white dark:border-[#414858] dark:bg-[#2C313C]'
                   }`}
                 >
                   <View
                     className={`h-[34px] w-[34px] items-center justify-center rounded-[12px] ${
                       isSelected
-                        ? 'bg-white dark:bg-[#141824]'
-                        : 'bg-[#F2F4F8] dark:bg-[#1D2333]'
+                        ? 'bg-white dark:bg-[#2C313C]'
+                        : 'bg-[#F2F4F8] dark:bg-[#373D4B]'
                     }`}
                   >
                     {isRecipe ? (
-                      <IconSoup size={16} color={colors.primary} strokeWidth={1.8} />
+                      <IconSoup size={16} color={colors.primaryAccent} strokeWidth={1.8} />
                     ) : (
-                      <IconFileText size={16} color={colors.primary} strokeWidth={1.8} />
+                      <IconFileText size={16} color={colors.primaryAccent} strokeWidth={1.8} />
                     )}
                   </View>
 
                   <View className="flex-1">
                     <Text
-                      className="text-[13px] font-bold text-[#141822] dark:text-slate-50"
+                      className="text-[13px] font-bold text-[#141822] dark:text-[#F2F5FC]"
                       numberOfLines={1}
                     >
                       {food.name}
                     </Text>
-                    <Text className="text-[11px] font-medium text-[#575F70] dark:text-slate-400">
+                    <Text className="text-[11px] font-medium text-[#575F70] dark:text-[#B6C2D7]">
                       {portionLabel}
                     </Text>
                   </View>
 
-                  <Text className="text-[12px] font-semibold text-[#141822] tabular-nums dark:text-slate-50">
+                  <Text className="text-[12px] font-semibold text-[#141822] tabular-nums dark:text-[#F2F5FC]">
                     {portion.calories} kcal
                   </Text>
 
                   {isSelected ? (
-                    <IconCheck size={16} color={colors.primary} strokeWidth={2.4} />
+                    <IconCheck size={16} color={colors.primaryAccent} strokeWidth={2.4} />
                   ) : null}
                 </Pressable>
               );
@@ -278,13 +278,13 @@ export function AddMealDrawer({
         disabled={!selectedFood}
         className={`h-[48px] items-center justify-center rounded-[14px] ${
           selectedFood
-            ? 'bg-[#2954E8] active:opacity-90 dark:bg-[#4F75FF]'
-            : 'bg-[#E8EBF2] dark:bg-[#252D40]'
+            ? 'bg-[#2954E8] active:opacity-90 dark:bg-[#5969C7]'
+            : 'bg-[#E8EBF2] dark:bg-[#373D4B]'
         }`}
       >
         <Text
           className={`text-[14px] font-bold ${
-            selectedFood ? 'text-white' : 'text-[#575F70] dark:text-slate-400'
+            selectedFood ? 'text-white' : 'text-[#575F70] dark:text-[#B6C2D7]'
           }`}
         >
           Log to {MEAL_LABELS[mealType].toLowerCase()}

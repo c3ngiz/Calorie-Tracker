@@ -82,6 +82,7 @@ export function initDatabase(): void {
       last_name TEXT NOT NULL DEFAULT 'Morgan',
       avatar_uri TEXT,
       theme_preference TEXT NOT NULL DEFAULT 'system' CHECK (theme_preference IN ('system', 'light', 'dark')),
+      unit_system TEXT NOT NULL DEFAULT 'metric' CHECK (unit_system IN ('metric', 'imperial')),
       meal_reminders_enabled INTEGER NOT NULL DEFAULT 1,
       weight_reminders_enabled INTEGER NOT NULL DEFAULT 1
     );
@@ -116,6 +117,11 @@ export function initDatabase(): void {
       'ALTER TABLE user_goals ADD COLUMN weight_reminders_enabled INTEGER NOT NULL DEFAULT 1;'
     );
   }
+  if (!goalColumnNames.has('unit_system')) {
+    db.execSync(
+      "ALTER TABLE user_goals ADD COLUMN unit_system TEXT NOT NULL DEFAULT 'metric';"
+    );
+  }
 
   const foodColumns = db.getAllSync<{ name: string }>('PRAGMA table_info(foods)');
   const foodColumnNames = new Set(foodColumns.map((col) => col.name));
@@ -139,9 +145,10 @@ export function initDatabase(): void {
       last_name,
       avatar_uri,
       theme_preference,
+      unit_system,
       meal_reminders_enabled,
       weight_reminders_enabled
-    ) VALUES (1, 2000, 250, 160, 65, 2000, 'Alex', 'Morgan', NULL, 'system', 1, 1);
+    ) VALUES (1, 2000, 250, 160, 65, 2000, 'Alex', 'Morgan', NULL, 'system', 'metric', 1, 1);
   `);
 
   isInitialized = true;

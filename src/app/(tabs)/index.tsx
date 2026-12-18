@@ -169,7 +169,11 @@ export default function DashboardScreen() {
   const remainingKcal = calorieTarget - totals.calories;
   const remainingWaterMl = Math.max(0, waterTargetMl - waterMl);
   const hasWeightToday = latestWeight?.date === todayISO;
-  const hasUnreadNotification = !hasWeightToday || totals.calories === 0 || remainingWaterMl > 0;
+  const mealRemindersEnabled = (goals?.meal_reminders_enabled ?? 1) === 1;
+  const weightRemindersEnabled = (goals?.weight_reminders_enabled ?? 1) === 1;
+  const hasUnreadNotification =
+    (weightRemindersEnabled && !hasWeightToday) ||
+    (mealRemindersEnabled && (totals.calories === 0 || remainingWaterMl > 0));
 
   return (
     <ScreenWrapper>
@@ -186,16 +190,16 @@ export default function DashboardScreen() {
             >
               <Image
                 source={goals?.avatar_uri ? { uri: goals.avatar_uri } : DEFAULT_AVATAR}
-                className="h-12 w-12 rounded-full bg-[#EAF0FF]"
+                className="h-12 w-12 rounded-full bg-[#EAF0FF] dark:bg-[#3B4368]"
                 contentFit="cover"
               />
 
               <View className="flex-1 gap-0.5">
-                <Text className="text-[12px] font-medium text-[#575F70] dark:text-slate-400">
+                <Text className="text-[12px] font-medium text-[#575F70] dark:text-[#B6C2D7]">
                   {getGreetingForHour()}
                 </Text>
                 <Text
-                  className="text-[19px] font-bold tracking-tight text-[#141822] dark:text-slate-50"
+                  className="text-[19px] font-bold tracking-tight text-[#141822] dark:text-[#F2F5FC]"
                   numberOfLines={1}
                 >
                   {firstName} {lastName}
@@ -208,21 +212,21 @@ export default function DashboardScreen() {
               hitSlop={8}
               accessibilityLabel="Open notifications"
               style={getCardShadowStyle(colorScheme)}
-              className="relative h-[45px] w-[45px] items-center justify-center rounded-[13px] border border-[#E8EBF2] bg-white active:opacity-80 dark:border-[#252D40] dark:bg-[#141824]"
+              className="relative h-[45px] w-[45px] items-center justify-center rounded-[13px] border border-[#E8EBF2] bg-white active:opacity-80 dark:border-[#414858] dark:bg-[#2C313C]"
             >
               <IconBell size={19} color={colors.textPrimary} strokeWidth={1.8} />
               {hasUnreadNotification ? (
-                <View className="absolute top-2 right-2.5 h-[7px] w-[7px] rounded-full bg-[#2954E8] dark:bg-[#4F75FF]" />
+                <View className="absolute top-2 right-2.5 h-[7px] w-[7px] rounded-full bg-[#2954E8] dark:bg-[#ADB9FF]" />
               ) : null}
             </Pressable>
           </View>
 
           <View className="gap-2.5">
             <View className="flex-row items-center justify-between">
-              <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+              <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-[#F2F5FC]">
                 Today
               </Text>
-              <Text className="text-[12px] font-semibold text-[#575F70] dark:text-slate-400">
+              <Text className="text-[12px] font-semibold text-[#575F70] dark:text-[#B6C2D7]">
                 {formatDashboardDate(todayISO)}
               </Text>
             </View>
@@ -239,7 +243,7 @@ export default function DashboardScreen() {
 
           <View className="gap-2.5">
             <View className="flex-row items-center justify-between">
-              <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+              <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-[#F2F5FC]">
                 Meal log
               </Text>
               <Pressable
@@ -247,10 +251,10 @@ export default function DashboardScreen() {
                 hitSlop={8}
                 className="flex-row items-center gap-0.5 py-1 active:opacity-75"
               >
-                <Text className="text-[12px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
+                <Text className="text-[12px] font-bold text-[#2954E8] dark:text-[#ADB9FF]">
                   View diary
                 </Text>
-                <IconChevronRight size={13} color={colors.primary} strokeWidth={2.2} />
+                <IconChevronRight size={13} color={colors.primaryAccent} strokeWidth={2.2} />
               </Pressable>
             </View>
 
@@ -272,15 +276,15 @@ export default function DashboardScreen() {
                             size={14}
                             containerClassName="h-[29px] w-[29px] rounded-[13px]"
                           />
-                          <Text className="text-[11px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
+                          <Text className="text-[11px] font-semibold text-[#575F70] tabular-nums dark:text-[#B6C2D7]">
                             {info.calories} kcal
                           </Text>
                         </View>
-                        <Text className="text-[14px] font-bold text-[#141822] dark:text-slate-50">
+                        <Text className="text-[14px] font-bold text-[#141822] dark:text-[#F2F5FC]">
                           {MEAL_LABELS[mealType]}
                         </Text>
                         <Text
-                          className="text-[11px] font-medium text-[#575F70] dark:text-slate-400"
+                          className="text-[11px] font-medium text-[#575F70] dark:text-[#B6C2D7]"
                           numberOfLines={1}
                         >
                           {info.summary}
@@ -308,6 +312,9 @@ export default function DashboardScreen() {
         latestWeightKg={latestWeight?.weight_kg ?? null}
         remainingKcal={remainingKcal}
         remainingWaterMl={remainingWaterMl}
+        mealRemindersEnabled={mealRemindersEnabled}
+        weightRemindersEnabled={weightRemindersEnabled}
+        unitSystem={goals?.unit_system ?? 'metric'}
         onClose={() => setNotificationsOpen(false)}
         onOpenProgress={() => router.push('/(tabs)/progress')}
         onOpenDiary={() => router.push('/(tabs)/diary')}

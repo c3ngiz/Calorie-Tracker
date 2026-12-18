@@ -11,7 +11,7 @@ interface ScreenWrapperProps {
 }
 
 /**
- * SafeAreaView wrapper enforcing the Figma canvas background (#FCFCFE / #0B0E17) at base layer.
+ * SafeAreaView wrapper enforcing the Figma canvas background (#FCFCFE / #21242C) at base layer.
  */
 export function ScreenWrapper({
   children,

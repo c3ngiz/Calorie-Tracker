@@ -61,12 +61,12 @@ export function CalendarDrawer({
             onPress={() => setMonthAnchor((prev) => shiftMonthISO(prev, -1))}
             hitSlop={8}
             accessibilityLabel="Previous month"
-            className="h-7 w-7 items-center justify-center rounded-[9px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
+            className="h-7 w-7 items-center justify-center rounded-[9px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#373D4B]"
           >
             <IconChevronLeft size={15} color={colors.textPrimary} strokeWidth={1.8} />
           </Pressable>
 
-          <Text className="text-[16px] font-bold text-[#141822] dark:text-slate-50">
+          <Text className="text-[16px] font-bold text-[#141822] dark:text-[#F2F5FC]">
             {monthLabel}
           </Text>
 
@@ -74,13 +74,13 @@ export function CalendarDrawer({
             onPress={() => setMonthAnchor((prev) => shiftMonthISO(prev, 1))}
             hitSlop={8}
             accessibilityLabel="Next month"
-            className="h-7 w-7 items-center justify-center rounded-[9px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
+            className="h-7 w-7 items-center justify-center rounded-[9px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#373D4B]"
           >
             <IconChevronRight size={15} color={colors.textPrimary} strokeWidth={1.8} />
           </Pressable>
         </View>
 
-        <Text className="text-[12px] font-semibold text-[#575F70] dark:text-slate-400">
+        <Text className="text-[12px] font-semibold text-[#575F70] dark:text-[#B6C2D7]">
           Local diary
         </Text>
       </View>
@@ -88,7 +88,7 @@ export function CalendarDrawer({
       <View className="mb-1.5 flex-row">
         {MON_FIRST_SINGLE_WEEKDAYS.map((weekday, idx) => (
           <View key={`${weekday}-${idx}`} className="flex-1 items-center py-1">
-            <Text className="text-[11px] font-bold text-[#575F70] dark:text-slate-400">
+            <Text className="text-[11px] font-bold text-[#575F70] dark:text-[#B6C2D7]">
               {weekday}
             </Text>
           </View>
@@ -122,9 +122,9 @@ export function CalendarDrawer({
               <View
                 className={`h-[35px] items-center justify-center rounded-[12px] ${
                   isSelected
-                    ? 'bg-[#2954E8] dark:bg-[#4F75FF]'
+                    ? 'bg-[#2954E8] dark:bg-[#5969C7]'
                     : isHighlighted
-                      ? 'bg-[#EAF0FF] dark:bg-[#2954E8]/20'
+                      ? 'bg-[#EAF0FF] dark:bg-[#3B4368]'
                       : ''
                 }`}
               >
@@ -133,8 +133,8 @@ export function CalendarDrawer({
                     isSelected
                       ? 'font-bold text-white'
                       : isHighlighted
-                        ? 'font-bold text-[#2954E8] dark:text-[#6B8CFF]'
-                        : 'font-medium text-[#575F70] dark:text-slate-300'
+                        ? 'font-bold text-[#2954E8] dark:text-[#ADB9FF]'
+                        : 'font-medium text-[#575F70] dark:text-[#B6C2D7]'
                   }`}
                 >
                   {cell.dayNumber}
@@ -150,9 +150,9 @@ export function CalendarDrawer({
           onSelectDate(todayISO);
           onClose();
         }}
-        className="h-[48px] items-center justify-center rounded-[14px] bg-[#EAF0FF] active:opacity-80 dark:bg-[#2954E8]/20"
+        className="h-[48px] items-center justify-center rounded-[14px] bg-[#EAF0FF] active:opacity-80 dark:bg-[#3B4368]"
       >
-        <Text className="text-[14px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
+        <Text className="text-[14px] font-bold text-[#2954E8] dark:text-[#ADB9FF]">
           Jump to today
         </Text>
       </Pressable>

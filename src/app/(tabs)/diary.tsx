@@ -16,7 +16,7 @@ import { CalendarDrawer } from '@/components/CalendarDrawer';
 import { MealSection } from '@/components/MealSection';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { UI_CLASSES, getCardShadowStyle, getThemeColors } from '@/constants/theme';
-import { deleteDiaryEntry, getEntriesForDate } from '@/db/diaryQueries';
+import { deleteDiaryEntry, getEntriesForDate, updateDiaryEntry } from '@/db/diaryQueries';
 import { getUserGoals, getWaterForDate, setWaterForDate } from '@/db/progressQueries';
 import { MEAL_TYPES, type DiaryEntryWithFood, type MealType, type UserGoals } from '@/types/models';
 import {
@@ -92,6 +92,11 @@ export default function DiaryScreen() {
     loadDiary();
   };
 
+  const handleUpdateEntry = (entryId: number, grams: number, mealType: MealType) => {
+    updateDiaryEntry(entryId, { grams, mealType });
+    loadDiary();
+  };
+
   const todayISO = getTodayISO();
   const isToday = selectedDate === todayISO;
   const calorieTarget = goals?.calorie_target ?? 2000;
@@ -120,7 +125,7 @@ export default function DiaryScreen() {
               onPress={() => setSelectedDate((prev) => shiftDateISO(prev, -1))}
               hitSlop={8}
               accessibilityLabel="Previous day"
-              className="h-[44px] w-[44px] items-center justify-center rounded-[13px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
+              className="h-[44px] w-[44px] items-center justify-center rounded-[13px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#373D4B]"
             >
               <IconChevronLeft size={19} color={colors.textPrimary} strokeWidth={1.8} />
             </Pressable>
@@ -128,11 +133,11 @@ export default function DiaryScreen() {
             <Pressable
               onPress={() => setCalendarOpen(true)}
               accessibilityLabel="Open month calendar"
-              className="h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-[15px] bg-[#F2F4F8] px-3 active:opacity-80 dark:bg-[#1D2333]"
+              className="h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-[15px] bg-[#F2F4F8] px-3 active:opacity-80 dark:bg-[#373D4B]"
             >
-              <IconCalendar size={16} color={colors.primary} strokeWidth={1.8} />
+              <IconCalendar size={16} color={colors.primaryAccent} strokeWidth={1.8} />
               <Text
-                className="text-[14px] font-bold text-[#141822] dark:text-slate-50"
+                className="text-[14px] font-bold text-[#141822] dark:text-[#F2F5FC]"
                 numberOfLines={1}
               >
                 {formatDiaryPillDate(selectedDate)}
@@ -145,14 +150,14 @@ export default function DiaryScreen() {
               hitSlop={8}
               accessibilityLabel="Next day"
               style={{ opacity: isToday ? 0.68 : 1 }}
-              className="h-[44px] w-[44px] items-center justify-center rounded-[13px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
+              className="h-[44px] w-[44px] items-center justify-center rounded-[13px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#373D4B]"
             >
               <IconChevronRight size={19} color={colors.textPrimary} strokeWidth={1.8} />
             </Pressable>
           </View>
 
           <View className="gap-2.5">
-            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-[#F2F5FC]">
               Daily summary
             </Text>
 
@@ -162,15 +167,15 @@ export default function DiaryScreen() {
             >
               <View className="flex-row items-baseline justify-between">
                 <View className="flex-row items-baseline gap-1.5">
-                  <Text className="text-[30px] leading-[34px] font-bold tracking-tight text-[#141822] tabular-nums dark:text-slate-50">
+                  <Text className="text-[30px] leading-[34px] font-bold tracking-tight text-[#141822] tabular-nums dark:text-[#F2F5FC]">
                     {dailyTotals.calories.toLocaleString('en-US')}
                   </Text>
-                  <Text className="text-[13px] font-semibold text-[#575F70] dark:text-slate-400">
+                  <Text className="text-[13px] font-semibold text-[#575F70] dark:text-[#B6C2D7]">
                     kcal
                   </Text>
                 </View>
 
-                <Text className="text-[12px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
+                <Text className="text-[12px] font-semibold text-[#575F70] tabular-nums dark:text-[#B6C2D7]">
                   of {calorieTarget.toLocaleString('en-US')} kcal
                 </Text>
               </View>
@@ -183,12 +188,12 @@ export default function DiaryScreen() {
                 ].map((macro) => (
                   <View
                     key={macro.label}
-                    className="flex-1 gap-0.5 rounded-[10px] bg-[#F2F4F8] px-2.5 py-2 dark:bg-[#1D2333]"
+                    className="flex-1 gap-0.5 rounded-[10px] bg-[#F2F4F8] px-2.5 py-2 dark:bg-[#373D4B]"
                   >
-                    <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
+                    <Text className="text-[10px] font-semibold text-[#575F70] dark:text-[#B6C2D7]">
                       {macro.label}
                     </Text>
-                    <Text className="text-[14px] font-bold text-[#141822] tabular-nums dark:text-slate-50">
+                    <Text className="text-[14px] font-bold text-[#141822] tabular-nums dark:text-[#F2F5FC]">
                       {macro.value} g
                     </Text>
                   </View>
@@ -196,12 +201,15 @@ export default function DiaryScreen() {
               </View>
             </View>
 
-            <View className={`gap-2 rounded-[15px] px-3.5 py-3 ${UI_CLASSES.card}`}>
+            <View
+              style={getCardShadowStyle(colorScheme)}
+              className={`gap-2 rounded-[15px] px-3.5 py-3 ${UI_CLASSES.card}`}
+            >
               <View className="flex-row items-center justify-between">
-                <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+                <Text className="text-[13px] font-bold text-[#141822] dark:text-[#F2F5FC]">
                   Water
                 </Text>
-                <Text className="text-[11px] font-semibold text-[#575F70] tabular-nums dark:text-slate-400">
+                <Text className="text-[11px] font-semibold text-[#575F70] tabular-nums dark:text-[#B6C2D7]">
                   {filledGlasses} of {totalGlasses} glasses
                 </Text>
               </View>
@@ -217,13 +225,13 @@ export default function DiaryScreen() {
                       accessibilityLabel={`Log ${idx + 1} glasses of water`}
                       className={`h-[26px] w-[26px] items-center justify-center rounded-full active:opacity-75 ${
                         isFilled
-                          ? 'bg-[#EAF0FF] dark:bg-[#2954E8]/20'
-                          : 'bg-[#F2F4F8] dark:bg-[#1D2333]'
+                          ? 'bg-[#EAF0FF] dark:bg-[#3B4368]'
+                          : 'bg-[#F2F4F8] dark:bg-[#373D4B]'
                       }`}
                     >
                       <IconGlass
                         size={13}
-                        color={isFilled ? colors.primary : colors.textSecondary}
+                        color={isFilled ? colors.primaryAccent : colors.textSecondary}
                         strokeWidth={1.8}
                       />
                     </Pressable>
@@ -234,7 +242,7 @@ export default function DiaryScreen() {
           </View>
 
           <View className="gap-2">
-            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-[#F2F5FC]">
               Meals
             </Text>
 
@@ -245,6 +253,7 @@ export default function DiaryScreen() {
                   mealType={mealType}
                   entries={entriesByMeal[mealType]}
                   onDeleteEntry={handleDeleteEntry}
+                  onUpdateEntry={handleUpdateEntry}
                   onAddMealPress={handleOpenAddMeal}
                 />
               ))}
@@ -254,7 +263,7 @@ export default function DiaryScreen() {
           {isToday ? (
             <Pressable
               onPress={() => handleOpenAddMeal()}
-              className="h-[50px] flex-row items-center justify-center gap-2 rounded-[15px] bg-[#2954E8] active:opacity-90 dark:bg-[#4F75FF]"
+              className="h-[50px] flex-row items-center justify-center gap-2 rounded-[15px] bg-[#2954E8] active:opacity-90 dark:bg-[#5969C7]"
             >
               <IconPlus size={18} color="#FFFFFF" strokeWidth={2.2} />
               <Text className="text-[14px] font-bold text-white">Add meal</Text>
@@ -262,7 +271,7 @@ export default function DiaryScreen() {
           ) : (
             <Pressable
               onPress={() => setSelectedDate(todayISO)}
-              className="h-[50px] flex-row items-center justify-center rounded-[15px] bg-[#2954E8] active:opacity-90 dark:bg-[#4F75FF]"
+              className="h-[50px] flex-row items-center justify-center rounded-[15px] bg-[#2954E8] active:opacity-90 dark:bg-[#5969C7]"
             >
               <Text className="text-[14px] font-bold text-white">Back to today</Text>
             </Pressable>

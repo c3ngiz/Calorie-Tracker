@@ -83,6 +83,25 @@ export function addDiaryEntry(input: AddDiaryEntryInput): number {
 }
 
 /**
+ * Updates the portion weight and/or meal category of an existing diary entry.
+ */
+export function updateDiaryEntry(
+  id: number,
+  input: { grams?: number; mealType?: MealType }
+): void {
+  const db = getDatabase();
+  if (input.grams !== undefined) {
+    if (!Number.isFinite(input.grams) || input.grams <= 0) {
+      throw new Error('Grams must be greater than 0.');
+    }
+    db.runSync('UPDATE diary_entries SET grams = ? WHERE id = ?', [input.grams, id]);
+  }
+  if (input.mealType !== undefined) {
+    db.runSync('UPDATE diary_entries SET meal_type = ? WHERE id = ?', [input.mealType, id]);
+  }
+}
+
+/**
  * Deletes a single diary entry by ID.
  */
 export function deleteDiaryEntry(id: number): void {

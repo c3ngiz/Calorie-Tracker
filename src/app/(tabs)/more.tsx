@@ -8,6 +8,7 @@ import {
   IconFileText,
   IconShieldCheck,
   IconTarget,
+  IconUpload,
 } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useState } from 'react';
@@ -16,9 +17,20 @@ import { Alert, Pressable, ScrollView, Share, Text, View } from 'react-native';
 import { MoreSheets, type ActiveSheet, type GoalFormValues } from '@/components/MoreSheets';
 import { ScreenWrapper } from '@/components/ScreenWrapper';
 import { UI_CLASSES, getCardShadowStyle, getThemeColors } from '@/constants/theme';
-import { exportTrackingSnapshot, getUserGoals, updateUserGoals } from '@/db/progressQueries';
-import type { ThemePreference, UserGoals } from '@/types/models';
+import {
+  exportTrackingSnapshot,
+  getUserGoals,
+  importTrackingSnapshot,
+  resetLocalData,
+  updateUserGoals,
+} from '@/db/progressQueries';
+import type { ThemePreference, UnitSystem, UserGoals } from '@/types/models';
 import { calculateCalories, parseNumericInput } from '@/utils/macros';
+import {
+  fromWaterInputToMl,
+  getUnitsSummaryText,
+  toWaterDisplay,
+} from '@/utils/units';
 
 const DEFAULT_AVATAR = require('../../../assets/images/default-avatar.png');
 
@@ -36,14 +48,14 @@ function SettingsRow({ icon, title, subtitle, onPress }: SettingsRowProps) {
   return (
     <Pressable
       onPress={onPress}
-      className="flex-row items-center gap-2.5 px-3 py-3 active:bg-[#F2F4F8] dark:active:bg-[#1D2333]"
+      className="flex-row items-center gap-2.5 px-3 py-3 active:bg-[#F2F4F8] dark:active:bg-[#373D4B]"
     >
-      <View className="h-[34px] w-[34px] items-center justify-center rounded-[13px] bg-[#EAF0FF] dark:bg-[#2954E8]/20">
+      <View className="h-[34px] w-[34px] items-center justify-center rounded-[13px] bg-[#EAF0FF] dark:bg-[#3B4368]">
         {icon}
       </View>
       <View className="flex-1 gap-0.5">
-        <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">{title}</Text>
-        <Text className="text-[11px] font-medium text-[#575F70] dark:text-slate-400">
+        <Text className="text-[13px] font-bold text-[#141822] dark:text-[#F2F5FC]">{title}</Text>
+        <Text className="text-[11px] font-medium text-[#575F70] dark:text-[#B6C2D7]">
           {subtitle}
         </Text>
       </View>
@@ -62,7 +74,9 @@ export default function MoreScreen() {
 
   const [firstNameText, setFirstNameText] = useState('Alex');
   const [lastNameText, setLastNameText] = useState('Morgan');
+  const [avatarUriDraft, setAvatarUriDraft] = useState<string | null>(null);
   const [themePref, setThemePref] = useState<ThemePreference>('system');
+  const [unitSystem, setUnitSystem] = useState<UnitSystem>('metric');
   const [profileError, setProfileError] = useState<string | null>(null);
 
   const [goalValues, setGoalValues] = useState<GoalFormValues>({
@@ -77,18 +91,23 @@ export default function MoreScreen() {
   const [mealReminders, setMealReminders] = useState(true);
   const [weightReminders, setWeightReminders] = useState(true);
 
+  const [backupJsonText, setBackupJsonText] = useState('');
+  const [backupError, setBackupError] = useState<string | null>(null);
+
   const loadGoals = useCallback(() => {
     const loaded = getUserGoals();
     setGoals(loaded);
     setFirstNameText(loaded.first_name);
     setLastNameText(loaded.last_name);
+    setAvatarUriDraft(loaded.avatar_uri);
     setThemePref(loaded.theme_preference);
+    setUnitSystem(loaded.unit_system);
     setGoalValues({
       calorieText: String(loaded.calorie_target),
       carbsText: String(loaded.carbs_target),
       proteinText: String(loaded.protein_target),
       fatText: String(loaded.fat_target),
-      waterText: String(loaded.water_target_ml),
+      waterText: String(toWaterDisplay(loaded.water_target_ml, loaded.unit_system)),
     });
     setMealReminders(loaded.meal_reminders_enabled === 1);
     setWeightReminders(loaded.weight_reminders_enabled === 1);
@@ -107,6 +126,12 @@ export default function MoreScreen() {
     loadGoals();
   };
 
+  const handleSelectUnitSystem = (nextUnit: UnitSystem) => {
+    setUnitSystem(nextUnit);
+    updateUserGoals({ unit_system: nextUnit });
+    loadGoals();
+  };
+
   const handleSaveProfile = () => {
     const first = firstNameText.trim();
     const last = lastNameText.trim();
@@ -115,7 +140,7 @@ export default function MoreScreen() {
       return;
     }
     setProfileError(null);
-    updateUserGoals({ first_name: first, last_name: last });
+    updateUserGoals({ first_name: first, last_name: last, avatar_uri: avatarUriDraft });
     loadGoals();
     setActiveSheet(null);
   };
@@ -126,6 +151,7 @@ export default function MoreScreen() {
     const protein = parseNumericInput(goalValues.proteinText);
     const fat = parseNumericInput(goalValues.fatText);
     const water = parseNumericInput(goalValues.waterText);
+    const waterMl = water !== null ? fromWaterInputToMl(water, unitSystem) : null;
 
     if (
       cal === null ||
@@ -133,11 +159,13 @@ export default function MoreScreen() {
       protein === null ||
       fat === null ||
       water === null ||
+      waterMl === null ||
       cal <= 0 ||
       carbs < 0 ||
       protein < 0 ||
       fat < 0 ||
-      water <= 0
+      water <= 0 ||
+      waterMl <= 0
     ) {
       setTargetError('Enter valid positive numbers for daily goals.');
       return;
@@ -149,7 +177,7 @@ export default function MoreScreen() {
       carbs_target: Math.round(carbs),
       protein_target: Math.round(protein),
       fat_target: Math.round(fat),
-      water_target_ml: Math.round(water),
+      water_target_ml: waterMl,
     });
     loadGoals();
     setActiveSheet(null);
@@ -177,6 +205,51 @@ export default function MoreScreen() {
     }
   };
 
+  const handleRestoreBackup = () => {
+    const trimmed = backupJsonText.trim();
+    if (!trimmed) {
+      setBackupError('Paste exported JSON backup data first.');
+      return;
+    }
+
+    try {
+      importTrackingSnapshot(trimmed);
+      const restored = getUserGoals();
+      setColorScheme(restored.theme_preference);
+      loadGoals();
+      setBackupError(null);
+      setBackupJsonText('');
+      setActiveSheet(null);
+      Alert.alert('Backup restored', 'Your local tracking history has been restored.');
+    } catch (error) {
+      setBackupError(
+        error instanceof Error ? error.message : 'Invalid Calorie Tracker backup JSON.'
+      );
+    }
+  };
+
+  const handleResetAllData = () => {
+    Alert.alert(
+      'Reset all data?',
+      'This will permanently clear your diary entries, foods, recipes, water logs, weight logs, and reset your goals to defaults.',
+      [
+        { text: 'Cancel', style: 'cancel' },
+        {
+          text: 'Reset',
+          style: 'destructive',
+          onPress: () => {
+            resetLocalData();
+            setColorScheme('system');
+            loadGoals();
+            setBackupJsonText('');
+            setBackupError(null);
+            setActiveSheet(null);
+          },
+        },
+      ]
+    );
+  };
+
   const macroCaloriesEstimate = Math.round(
     calculateCalories(
       parseNumericInput(goalValues.carbsText) ?? 0,
@@ -190,13 +263,13 @@ export default function MoreScreen() {
 
   const trackingRows: SettingsRowProps[] = [
     {
-      icon: <IconFileText size={17} color={colors.primary} strokeWidth={1.8} />,
+      icon: <IconFileText size={17} color={colors.primaryAccent} strokeWidth={1.8} />,
       title: 'Food & recipes',
       subtitle: 'Manage your reusable foods and recipes',
       onPress: () => router.push('/(tabs)/food-library'),
     },
     {
-      icon: <IconTarget size={17} color={colors.primary} strokeWidth={1.8} />,
+      icon: <IconTarget size={17} color={colors.primaryAccent} strokeWidth={1.8} />,
       title: 'Daily goals',
       subtitle: 'Calories, macros and water',
       onPress: () => {
@@ -205,25 +278,35 @@ export default function MoreScreen() {
       },
     },
     {
-      icon: <IconAdjustmentsHorizontal size={17} color={colors.primary} strokeWidth={1.8} />,
+      icon: <IconAdjustmentsHorizontal size={17} color={colors.primaryAccent} strokeWidth={1.8} />,
       title: 'Units',
-      subtitle: 'Kilograms and milliliters',
+      subtitle: getUnitsSummaryText(unitSystem),
       onPress: () => setActiveSheet('units'),
     },
   ];
 
   const appRows: SettingsRowProps[] = [
     {
-      icon: <IconBell size={17} color={colors.primary} strokeWidth={1.8} />,
+      icon: <IconBell size={17} color={colors.primaryAccent} strokeWidth={1.8} />,
       title: 'Reminders',
       subtitle: 'Meal logging and weigh-ins',
       onPress: () => setActiveSheet('reminders'),
     },
     {
-      icon: <IconDownload size={17} color={colors.primary} strokeWidth={1.8} />,
+      icon: <IconDownload size={17} color={colors.primaryAccent} strokeWidth={1.8} />,
       title: 'Export data',
       subtitle: 'Save a copy of your tracking history',
       onPress: handleExportData,
+    },
+    {
+      icon: <IconUpload size={17} color={colors.primaryAccent} strokeWidth={1.8} />,
+      title: 'Backup & reset',
+      subtitle: 'Restore JSON backup or reset local data',
+      onPress: () => {
+        setBackupJsonText('');
+        setBackupError(null);
+        setActiveSheet('backup');
+      },
     },
   ];
 
@@ -237,10 +320,10 @@ export default function MoreScreen() {
         <View className="flex-1 justify-between gap-4 px-5 pt-3 pb-4">
           <View className="gap-3.5">
             <View className="gap-1">
-              <Text className="text-[35px] leading-[40px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+              <Text className="text-[35px] leading-[40px] font-bold tracking-tight text-[#141822] dark:text-[#F2F5FC]">
                 More
               </Text>
-              <Text className="text-[14px] font-medium text-[#575F70] dark:text-slate-400">
+              <Text className="text-[14px] font-medium text-[#575F70] dark:text-[#B6C2D7]">
                 Manage your library and tracking preferences.
               </Text>
             </View>
@@ -248,6 +331,7 @@ export default function MoreScreen() {
             <Pressable
               onPress={() => {
                 setProfileError(null);
+                setAvatarUriDraft(goals?.avatar_uri ?? null);
                 setActiveSheet('profile');
               }}
               style={getCardShadowStyle(colorScheme)}
@@ -255,26 +339,26 @@ export default function MoreScreen() {
             >
               <Image
                 source={goals?.avatar_uri ? { uri: goals.avatar_uri } : DEFAULT_AVATAR}
-                className="h-11 w-11 rounded-full bg-[#EAF0FF]"
+                className="h-11 w-11 rounded-full bg-[#EAF0FF] dark:bg-[#3B4368]"
                 contentFit="cover"
               />
               <View className="flex-1 gap-0.5">
                 <Text
-                  className="text-[16px] font-bold text-[#141822] dark:text-slate-50"
+                  className="text-[16px] font-bold text-[#141822] dark:text-[#F2F5FC]"
                   numberOfLines={1}
                 >
                   {firstName} {lastName}
                 </Text>
-                <Text className="text-[12px] font-medium text-[#575F70] dark:text-slate-400">
+                <Text className="text-[12px] font-medium text-[#575F70] dark:text-[#B6C2D7]">
                   On-device profile
                 </Text>
               </View>
-              <IconShieldCheck size={20} color={colors.primary} strokeWidth={1.8} />
+              <IconShieldCheck size={20} color={colors.primaryAccent} strokeWidth={1.8} />
             </Pressable>
           </View>
 
           <View className="gap-2.5">
-            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-[#F2F5FC]">
               Tracking
             </Text>
 
@@ -284,7 +368,7 @@ export default function MoreScreen() {
             >
               {trackingRows.map((row, idx) => (
                 <View key={row.title}>
-                  {idx > 0 ? <View className="h-[1px] bg-[#E8EBF2] dark:bg-[#252D40]" /> : null}
+                  {idx > 0 ? <View className="h-[1px] bg-[#E8EBF2] dark:bg-[#414858]" /> : null}
                   <SettingsRow {...row} />
                 </View>
               ))}
@@ -292,7 +376,7 @@ export default function MoreScreen() {
           </View>
 
           <View className="gap-2.5">
-            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+            <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-[#F2F5FC]">
               App
             </Text>
 
@@ -302,22 +386,22 @@ export default function MoreScreen() {
             >
               {appRows.map((row, idx) => (
                 <View key={row.title}>
-                  {idx > 0 ? <View className="h-[1px] bg-[#E8EBF2] dark:bg-[#252D40]" /> : null}
+                  {idx > 0 ? <View className="h-[1px] bg-[#E8EBF2] dark:bg-[#414858]" /> : null}
                   <SettingsRow {...row} />
                 </View>
               ))}
             </View>
           </View>
 
-          <View className="flex-row items-center gap-2.5 rounded-[16px] bg-[#EAF0FF] p-3 dark:bg-[#2954E8]/20">
-            <View className="h-[34px] w-[34px] items-center justify-center rounded-[13px] bg-white dark:bg-[#141824]">
-              <IconShieldCheck size={18} color={colors.primary} strokeWidth={1.8} />
+          <View className="flex-row items-center gap-2.5 rounded-[16px] bg-[#EAF0FF] p-3 dark:bg-[#3B4368]">
+            <View className="h-[34px] w-[34px] items-center justify-center rounded-[13px] bg-white dark:bg-[#2C313C]">
+              <IconShieldCheck size={18} color={colors.primaryAccent} strokeWidth={1.8} />
             </View>
             <View className="flex-1 gap-0.5">
-              <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">
+              <Text className="text-[13px] font-bold text-[#141822] dark:text-[#F2F5FC]">
                 Your data stays on this device
               </Text>
-              <Text className="text-[11px] font-medium text-[#575F70] dark:text-slate-300">
+              <Text className="text-[11px] font-medium text-[#575F70] dark:text-[#B6C2D7]">
                 No account or connection required.
               </Text>
             </View>
@@ -330,6 +414,7 @@ export default function MoreScreen() {
         onClose={() => setActiveSheet(null)}
         firstNameText={firstNameText}
         lastNameText={lastNameText}
+        avatarUri={avatarUriDraft}
         onChangeFirstName={(t) => {
           setFirstNameText(t);
           setProfileError(null);
@@ -338,8 +423,11 @@ export default function MoreScreen() {
           setLastNameText(t);
           setProfileError(null);
         }}
+        onChangeAvatarUri={setAvatarUriDraft}
         themePref={themePref}
         onSelectTheme={handleSelectTheme}
+        unitSystem={unitSystem}
+        onSelectUnitSystem={handleSelectUnitSystem}
         profileError={profileError}
         onSaveProfile={handleSaveProfile}
         goalValues={goalValues}
@@ -354,6 +442,15 @@ export default function MoreScreen() {
         weightReminders={weightReminders}
         onToggleMealReminders={handleToggleMealReminders}
         onToggleWeightReminders={handleToggleWeightReminders}
+        backupJsonText={backupJsonText}
+        onChangeBackupJson={(t) => {
+          setBackupJsonText(t);
+          setBackupError(null);
+        }}
+        backupError={backupError}
+        onRestoreBackup={handleRestoreBackup}
+        onExportData={handleExportData}
+        onResetAllData={handleResetAllData}
       />
     </ScreenWrapper>
   );

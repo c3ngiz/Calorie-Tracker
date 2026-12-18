@@ -137,6 +137,79 @@ export function createRecipe(
 }
 
 /**
+ * Updates an existing single food item normalized per 100g.
+ */
+export function updateFood(id: number, input: CreateFoodInput): void {
+  const db = getDatabase();
+  const name = input.name.trim();
+  if (!name) {
+    throw new Error('Food name is required.');
+  }
+
+  const portionGrams =
+    input.defaultPortionGrams && input.defaultPortionGrams > 0 ? input.defaultPortionGrams : 100;
+
+  db.runSync(
+    `UPDATE foods
+     SET name = ?, carbs_per_100g = ?, protein_per_100g = ?, fat_per_100g = ?, default_portion_grams = ?
+     WHERE id = ? AND is_recipe = 0`,
+    [name, input.carbsPer100g, input.proteinPer100g, input.fatPer100g, portionGrams, id]
+  );
+}
+
+/**
+ * Atomically updates a saved recipe's normalized per-100g macros and ingredient list.
+ */
+export function updateRecipe(
+  id: number,
+  name: string,
+  ingredients: ReadonlyArray<RecipeIngredientInput>,
+  servings = 1
+): void {
+  const trimmedName = name.trim();
+  if (!trimmedName) {
+    throw new Error('Recipe name is required.');
+  }
+
+  const validIngredients = ingredients.filter((item) => item.grams > 0);
+  if (validIngredients.length === 0) {
+    throw new Error('Add at least one ingredient with weight greater than 0g.');
+  }
+
+  const safeServings = Number.isFinite(servings) && servings > 0 ? servings : 1;
+  const normalized = normalizeRecipeTo100g(validIngredients);
+  const perServingGrams = Math.max(1, normalized.totalGrams / safeServings);
+  const db = getDatabase();
+
+  db.withTransactionSync(() => {
+    db.runSync(
+      `UPDATE foods
+       SET name = ?, carbs_per_100g = ?, protein_per_100g = ?, fat_per_100g = ?, default_portion_grams = ?, servings = ?
+       WHERE id = ? AND is_recipe = 1`,
+      [
+        trimmedName,
+        normalized.per100g.carbs_per_100g,
+        normalized.per100g.protein_per_100g,
+        normalized.per100g.fat_per_100g,
+        perServingGrams,
+        safeServings,
+        id,
+      ]
+    );
+
+    db.runSync('DELETE FROM recipe_ingredients WHERE recipe_food_id = ?', [id]);
+
+    for (const item of validIngredients) {
+      db.runSync(
+        `INSERT INTO recipe_ingredients (recipe_food_id, ingredient_food_id, grams)
+         VALUES (?, ?, ?)`,
+        [id, item.food.id, item.grams]
+      );
+    }
+  });
+}
+
+/**
  * Returns the ingredient breakdown of a saved recipe.
  */
 export function getRecipeDetails(recipeFoodId: number): RecipeIngredientWithFood[] {
