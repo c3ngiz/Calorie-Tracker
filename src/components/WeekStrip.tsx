@@ -1,8 +1,8 @@
-import { IconCheck, IconFlame } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 
+import { IconCheck, IconFlame } from '@/components/Icons';
 import { UI_CLASSES, getCardShadowStyle, getThemeColors } from '@/constants/theme';
 import type { WeekDayStatus } from '@/types/models';
 
@@ -13,7 +13,7 @@ interface WeekStripProps {
 }
 
 /**
- * Figma 7-day rolling Logging streak section with pill badge and check-circle row.
+ * 7-day rolling Logging streak section with pill badge and check-circle row.
  */
 export function WeekStrip({ streak, days, onSelectDay }: WeekStripProps) {
   const { colorScheme } = useColorScheme();
@@ -22,13 +22,13 @@ export function WeekStrip({ streak, days, onSelectDay }: WeekStripProps) {
   return (
     <View className="gap-2">
       <View className="flex-row items-center justify-between">
-        <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50">
+        <Text className="text-[22px] font-bold tracking-tight text-[#141822] dark:text-[#F2F5FC]">
           Logging streak
         </Text>
 
-        <View className="flex-row items-center gap-1 rounded-[15px] bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#2954E8]/20">
-          <IconFlame size={13} color={colors.primary} strokeWidth={2} />
-          <Text className="text-[11px] font-bold text-[#2954E8] tabular-nums dark:text-[#6B8CFF]">
+        <View className="flex-row items-center gap-1 rounded-[15px] bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#3B4368]">
+          <IconFlame size={13} color={colors.primaryAccent} strokeWidth={2} />
+          <Text className="text-[11px] font-bold text-[#2954E8] tabular-nums dark:text-[#ADB9FF]">
             {streak} {streak === 1 ? 'day' : 'days'}
           </Text>
         </View>
@@ -51,24 +51,24 @@ export function WeekStrip({ streak, days, onSelectDay }: WeekStripProps) {
               <View
                 className={`h-[26px] w-[26px] items-center justify-center rounded-full ${
                   isTodayLogged
-                    ? 'bg-[#2954E8] dark:bg-[#4F75FF]'
+                    ? 'bg-[#2954E8] dark:bg-[#5969C7]'
                     : isPastLogged
-                      ? 'bg-[#EAF0FF] dark:bg-[#2954E8]/20'
+                      ? 'bg-[#EAF0FF] dark:bg-[#3B4368]'
                       : day.isToday
-                        ? 'border-[1.5px] border-[#2954E8] bg-[#EAF0FF]/60 dark:border-[#4F75FF] dark:bg-[#2954E8]/15'
-                        : 'bg-[#F2F4F8] dark:bg-[#1D2333]'
+                        ? 'border-[1.5px] border-[#2954E8] bg-[#EAF0FF]/60 dark:border-[#ADB9FF] dark:bg-[#3B4368]/60'
+                        : 'bg-[#F2F4F8] dark:bg-[#373D4B]'
                 }`}
               >
                 {isTodayLogged ? (
                   <IconCheck size={13} color="#FFFFFF" strokeWidth={2.4} />
                 ) : isPastLogged ? (
-                  <IconCheck size={13} color={colors.primary} strokeWidth={2.4} />
+                  <IconCheck size={13} color={colors.primaryAccent} strokeWidth={2.4} />
                 ) : day.isToday ? (
-                  <View className="h-1.5 w-1.5 rounded-full bg-[#2954E8] dark:bg-[#6B8CFF]" />
+                  <View className="h-1.5 w-1.5 rounded-full bg-[#2954E8] dark:bg-[#ADB9FF]" />
                 ) : null}
               </View>
 
-              <Text className="text-[10px] font-semibold text-[#575F70] dark:text-slate-400">
+              <Text className="text-[10px] font-semibold text-[#575F70] dark:text-[#B6C2D7]">
                 {day.weekdayLabel}
               </Text>
             </Pressable>

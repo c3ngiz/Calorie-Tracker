@@ -22,7 +22,7 @@ export function ScreenWrapper({
   return (
     <SafeAreaView
       edges={edges}
-      className={`flex-1 bg-[#FCFCFE] dark:bg-[#0B0E17] ${Z_CLASS.base} ${className}`.trim()}
+      className={`flex-1 bg-[#FCFCFE] dark:bg-[#21242C] ${Z_CLASS.base} ${className}`.trim()}
       style={[getLayerStyle('base'), style]}
     >
       {children}

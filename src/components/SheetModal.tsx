@@ -70,7 +70,7 @@ export function SheetModal({
           <View className="flex-row items-start justify-between gap-2">
             <View className="flex-1">
               {eyebrow ? (
-                <Text className="text-[10px] font-bold tracking-[1.35px] text-[#2954E8] uppercase dark:text-[#6B8CFF]">
+                <Text className="text-[10px] font-bold tracking-[1.35px] text-[#2954E8] uppercase dark:text-[#ADB9FF]">
                   {eyebrow}
                 </Text>
               ) : null}
@@ -78,7 +78,7 @@ export function SheetModal({
                 <Text
                   className={`${
                     eyebrow ? 'mt-0.5 ' : ''
-                  }text-[22px] font-bold tracking-tight text-[#141822] dark:text-slate-50`}
+                  }text-[22px] font-bold tracking-tight text-[#141822] dark:text-[#F2F5FC]`}
                 >
                   {title}
                 </Text>
@@ -90,7 +90,7 @@ export function SheetModal({
                 onPress={onClose}
                 hitSlop={8}
                 accessibilityLabel={closeAccessibilityLabel}
-                className="h-[38px] w-[38px] items-center justify-center rounded-[12px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
+                className="h-[38px] w-[38px] items-center justify-center rounded-[12px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#373D4B]"
               >
                 <IconX size={18} color={colors.textPrimary} strokeWidth={1.8} />
               </Pressable>
@@ -100,7 +100,7 @@ export function SheetModal({
       ) : null}
 
       {subtitle ? (
-        <Text className="mb-3.5 text-[13px] font-medium text-[#575F70] dark:text-slate-400">
+        <Text className="mb-3.5 text-[13px] font-medium text-[#575F70] dark:text-[#B6C2D7]">
           {subtitle}
         </Text>
       ) : null}

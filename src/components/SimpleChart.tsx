@@ -18,7 +18,7 @@ interface SimpleChartProps {
 }
 
 /**
- * Figma-styled chart wrapper around react-native-gifted-charts with cobalt accenting.
+ * Chart wrapper around react-native-gifted-charts matching Figma light & dark chart tokens.
  */
 export function SimpleChart({
   type,
@@ -28,6 +28,7 @@ export function SimpleChart({
 }: SimpleChartProps) {
   const { colorScheme } = useColorScheme();
   const colors = getThemeColors(colorScheme);
+  const isDark = colorScheme === 'dark';
   const [containerWidth, setContainerWidth] = useState(310);
 
   const chartWidth = Math.max(220, containerWidth);
@@ -63,9 +64,9 @@ export function SimpleChart({
         value: item.value,
         label: item.label,
         frontColor:
-          idx === data.length - 1 ? colors.primary : colors.chartSecondaryBar,
+          idx === data.length - 1 ? colors.chartPrimary : colors.chartSecondaryBar,
       })),
-    [data, colors.primary, colors.chartSecondaryBar]
+    [data, colors.chartPrimary, colors.chartSecondaryBar]
   );
 
   const lineChartData = useMemo(
@@ -82,14 +83,14 @@ export function SimpleChart({
                 height: isLast ? 10 : 8,
                 borderRadius: 5,
                 borderWidth: 2,
-                borderColor: colors.primary,
-                backgroundColor: isLast ? colors.primary : colors.surface,
+                borderColor: colors.chartPrimary,
+                backgroundColor: isLast ? colors.chartPrimary : colors.chartDotFill,
               }}
             />
           ),
         };
       }),
-    [data, colors.primary, colors.surface]
+    [data, colors.chartPrimary, colors.chartDotFill]
   );
 
   const barWidth = useMemo(() => {
@@ -126,8 +127,8 @@ export function SimpleChart({
       }}
     >
       {data.length === 0 ? (
-        <View className="items-center justify-center rounded-[12px] bg-[#F2F4F8] py-8 dark:bg-[#1D2333]">
-          <Text className="text-[12px] font-medium text-[#575F70] dark:text-slate-400">
+        <View className="items-center justify-center rounded-[12px] bg-[#F2F4F8] py-8 dark:bg-[#373D4B]">
+          <Text className="text-[12px] font-medium text-[#575F70] dark:text-[#B6C2D7]">
             {emptyMessage}
           </Text>
         </View>
@@ -159,7 +160,7 @@ export function SimpleChart({
             showReferenceLine1={typeof targetValue === 'number' && targetValue > 0}
             referenceLine1Position={targetValue}
             referenceLine1Config={{
-              color: colors.textSecondary,
+              color: colors.chartGoalLine,
               dashWidth: 4,
               dashGap: 4,
               thickness: 1.2,
@@ -177,13 +178,13 @@ export function SimpleChart({
             spacing={lineSpacing}
             initialSpacing={18}
             endSpacing={18}
-            color={colors.primary}
+            color={colors.chartPrimary}
             thickness={2.5}
             areaChart
-            startFillColor={colors.primary}
-            endFillColor={colors.primary}
-            startOpacity={0.14}
-            endOpacity={0.01}
+            startFillColor={colors.chartAreaFill}
+            endFillColor={colors.chartAreaFill}
+            startOpacity={isDark ? 0.85 : 0.14}
+            endOpacity={isDark ? 0.65 : 0.01}
             yAxisOffset={lineBounds.yAxisOffset}
             maxValue={lineBounds.maxValue}
             noOfSections={3}

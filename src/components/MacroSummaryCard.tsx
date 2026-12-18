@@ -1,5 +1,8 @@
+import { useColorScheme } from 'nativewind';
 import React from 'react';
 import { Text, View } from 'react-native';
+
+import { getThemeColors } from '@/constants/theme';
 
 interface MacroSummaryCardProps {
   eyebrow: string;
@@ -11,7 +14,7 @@ interface MacroSummaryCardProps {
 }
 
 /**
- * Cobalt summary card displaying calories and Carbohydrates / Protein / Fat columns.
+ * Cobalt/indigo summary card displaying calories and Carbohydrates / Protein / Fat columns.
  */
 export function MacroSummaryCard({
   eyebrow,
@@ -21,6 +24,9 @@ export function MacroSummaryCard({
   fat,
   rounded = 'rounded-[20px]',
 }: MacroSummaryCardProps) {
+  const { colorScheme } = useColorScheme();
+  const colors = getThemeColors(colorScheme);
+
   const columns = [
     { label: 'Carbohydrates', value: carbs, labelClass: 'text-[#EAF0FF]' },
     { label: 'Protein', value: protein, labelClass: 'text-[#BACBFF]' },
@@ -28,7 +34,7 @@ export function MacroSummaryCard({
   ] as const;
 
   return (
-    <View className={`gap-2.5 bg-[#2954E8] p-4 dark:bg-[#4F75FF] ${rounded}`}>
+    <View style={{ backgroundColor: colors.summaryCardBg }} className={`gap-2.5 p-4 ${rounded}`}>
       <View className="flex-row items-center justify-between">
         <Text className="text-[10px] font-bold tracking-[1.35px] text-[#F0F5FF] uppercase">
           {eyebrow}
@@ -38,7 +44,7 @@ export function MacroSummaryCard({
         </Text>
       </View>
 
-      <View className="h-[1px] bg-[#87A0FF]" />
+      <View className="h-[1px]" style={{ backgroundColor: colors.summaryDivider }} />
 
       <View className="flex-row justify-between">
         {columns.map((col) => (

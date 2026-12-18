@@ -16,7 +16,7 @@ interface CalorieRingProps {
 }
 
 const SIZE = 87;
-const STROKE_WIDTH = 7;
+const STROKE_WIDTH = 6;
 const RADIUS = (SIZE - STROKE_WIDTH) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
@@ -101,7 +101,7 @@ export function CalorieRing({
                   cx={SIZE / 2}
                   cy={SIZE / 2}
                   r={RADIUS}
-                  stroke="rgba(255, 255, 255, 0.24)"
+                  stroke={colors.heroRingTrack}
                   strokeWidth={STROKE_WIDTH}
                   fill="transparent"
                 />

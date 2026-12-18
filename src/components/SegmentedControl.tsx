@@ -30,7 +30,7 @@ export function SegmentedControl<T extends string | number>({
     <View
       className={`flex-row items-center ${
         isTrack
-          ? 'gap-1.5 rounded-[12px] bg-[#F2F4F8] p-1 dark:bg-[#1D2333]'
+          ? 'gap-1.5 rounded-[12px] bg-[#F2F4F8] p-1 dark:bg-[#373D4B]'
           : variant === 'filled'
             ? 'gap-1.5'
             : 'gap-2'
@@ -41,8 +41,8 @@ export function SegmentedControl<T extends string | number>({
         const inactiveClass = isTrack
           ? ''
           : variant === 'filled'
-            ? 'bg-[#F2F4F8] dark:bg-[#1D2333]'
-            : 'border border-[#E8EBF2] bg-white dark:border-[#252D40] dark:bg-[#141824]';
+            ? 'bg-[#F2F4F8] dark:bg-[#373D4B]'
+            : 'border border-[#E8EBF2] bg-white dark:border-[#606A80] dark:bg-[#2C313C]';
 
         return (
           <Pressable
@@ -54,11 +54,11 @@ export function SegmentedControl<T extends string | number>({
                 : variant === 'filled'
                   ? 'h-9 rounded-[11px]'
                   : 'rounded-[12px] py-2.5'
-            } ${active ? 'bg-[#2954E8] dark:bg-[#4F75FF]' : inactiveClass}`}
+            } ${active ? 'bg-[#2954E8] dark:bg-[#5969C7]' : inactiveClass}`}
           >
             <Text
               className={`${variant === 'filled' ? 'text-[11px]' : 'text-[12px]'} font-semibold ${
-                active ? 'text-white' : 'text-[#575F70] dark:text-slate-300'
+                active ? 'text-white' : 'text-[#575F70] dark:text-[#B6C2D7]'
               }`}
               numberOfLines={1}
             >

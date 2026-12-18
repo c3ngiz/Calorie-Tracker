@@ -71,7 +71,7 @@ export default function RootLayout() {
           <StatusBar style={isDark ? 'light' : 'dark'} />
           {!dbReady ? (
             <View
-              className={`flex-1 items-center justify-center bg-[#FCFCFE] dark:bg-[#0B0E17] ${Z_CLASS.system}`}
+              className={`flex-1 items-center justify-center bg-[#FCFCFE] dark:bg-[#21242C] ${Z_CLASS.system}`}
               style={getLayerStyle('system')}
             >
               <ActivityIndicator size="large" color={THEME_COLORS.light.primary} />

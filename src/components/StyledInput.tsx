@@ -22,7 +22,7 @@ interface StyledInputProps extends TextInputProps {
  */
 export function StyledInput({
   label,
-  labelClassName = 'text-[#141822] dark:text-slate-100',
+  labelClassName = 'text-[#141822] dark:text-[#F2F5FC]',
   suffix,
   leadingIcon,
   variant = 'outlined',
@@ -43,7 +43,7 @@ export function StyledInput({
 
   const wrapperSurface =
     inputWrapperClassName ??
-    (variant === 'filled' ? 'bg-[#F2F4F8] dark:bg-[#1D2333]' : 'bg-white dark:bg-[#141824]');
+    (variant === 'filled' ? 'bg-[#F2F4F8] dark:bg-[#373D4B]' : 'bg-white dark:bg-[#2C313C]');
 
   const borderClass =
     variant === 'filled' && !focused ? 'border-transparent' : getInputBorderClass(focused);
@@ -72,7 +72,7 @@ export function StyledInput({
             setFocused(false);
             onBlur?.(e);
           }}
-          className={`flex-1 py-3 text-[15px] font-medium text-[#141822] dark:text-slate-50 ${
+          className={`flex-1 py-3 text-[15px] font-medium text-[#141822] dark:text-[#F2F5FC] ${
             tabular ? 'tabular-nums' : ''
           } ${className}`.trim()}
           {...inputProps}
@@ -88,7 +88,7 @@ export function StyledInput({
           </Pressable>
         ) : null}
         {suffix ? (
-          <Text className="ml-2 text-[13px] font-medium text-[#575F70] dark:text-slate-400">
+          <Text className="ml-2 text-[13px] font-medium text-[#575F70] dark:text-[#B6C2D7]">
             {suffix}
           </Text>
         ) : null}

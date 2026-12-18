@@ -6,15 +6,21 @@ export interface ThemePalette {
   canvas: string;
   surface: string;
   elevated: string;
+  drawerBg: string;
   border: string;
+  inputBorder: string;
   trackBg: string;
   textPrimary: string;
   textSecondary: string;
   primary: string;
+  primaryAccent: string;
   primarySoft: string;
   heroGradientStart: string;
   heroGradientEnd: string;
   heroTileBg: string;
+  heroRingTrack: string;
+  summaryCardBg: string;
+  summaryDivider: string;
   backdrop: string;
   danger: string;
   tabBarBg: string;
@@ -24,7 +30,11 @@ export interface ThemePalette {
   tabBarInactive: string;
   chartGrid: string;
   chartAxis: string;
+  chartPrimary: string;
   chartSecondaryBar: string;
+  chartGoalLine: string;
+  chartAreaFill: string;
+  chartDotFill: string;
 }
 
 export const THEME_COLORS: Record<ColorSchemeMode, ThemePalette> = {
@@ -32,15 +42,21 @@ export const THEME_COLORS: Record<ColorSchemeMode, ThemePalette> = {
     canvas: '#FCFCFE',
     surface: '#FFFFFF',
     elevated: '#F2F4F8',
+    drawerBg: '#FFFFFF',
     border: '#E8EBF2',
+    inputBorder: '#E8EBF2',
     trackBg: '#E8EBF2',
     textPrimary: '#141822',
     textSecondary: '#575F70',
     primary: '#2954E8',
+    primaryAccent: '#2954E8',
     primarySoft: '#EAF0FF',
     heroGradientStart: '#2F60F7',
     heroGradientEnd: '#213BB5',
     heroTileBg: '#2448C8',
+    heroRingTrack: 'rgba(255, 255, 255, 0.24)',
+    summaryCardBg: '#2954E8',
+    summaryDivider: '#87A0FF',
     backdrop: 'rgba(17, 27, 53, 0.42)',
     danger: '#E11D48',
     tabBarBg: '#FFFFFF',
@@ -50,31 +66,45 @@ export const THEME_COLORS: Record<ColorSchemeMode, ThemePalette> = {
     tabBarInactive: '#575F70',
     chartGrid: '#E8EBF2',
     chartAxis: '#575F70',
+    chartPrimary: '#2954E8',
     chartSecondaryBar: '#BACBFF',
+    chartGoalLine: '#575F70',
+    chartAreaFill: '#2954E8',
+    chartDotFill: '#FFFFFF',
   },
   dark: {
-    canvas: '#0B0E17',
-    surface: '#141824',
-    elevated: '#1D2333',
-    border: '#252D40',
-    trackBg: '#252D40',
-    textPrimary: '#F8FAFC',
-    textSecondary: '#94A3B8',
-    primary: '#4F75FF',
-    primarySoft: 'rgba(79, 117, 255, 0.18)',
-    heroGradientStart: '#345EF5',
-    heroGradientEnd: '#1E34A3',
-    heroTileBg: 'rgba(15, 29, 92, 0.48)',
-    backdrop: 'rgba(5, 8, 18, 0.65)',
+    canvas: '#21242C',
+    surface: '#2C313C',
+    elevated: '#373D4B',
+    drawerBg: '#2E333F',
+    border: '#414858',
+    inputBorder: '#606A80',
+    trackBg: '#414858',
+    textPrimary: '#F2F5FC',
+    textSecondary: '#B6C2D7',
+    primary: '#5969C7',
+    primaryAccent: '#ADB9FF',
+    primarySoft: '#3B4368',
+    heroGradientStart: '#4D5BAB',
+    heroGradientEnd: '#333F7D',
+    heroTileBg: '#4B58A3',
+    heroRingTrack: '#8794DE',
+    summaryCardBg: '#3E4C94',
+    summaryDivider: '#A9B4F6',
+    backdrop: 'rgba(26, 29, 38, 0.64)',
     danger: '#FB7185',
-    tabBarBg: '#141824',
-    tabBarBorder: '#252D40',
-    tabBarActive: '#6B8CFF',
-    tabBarActiveBg: 'rgba(79, 117, 255, 0.18)',
-    tabBarInactive: '#94A3B8',
-    chartGrid: '#252D40',
-    chartAxis: '#94A3B8',
-    chartSecondaryBar: '#3B56A8',
+    tabBarBg: '#262A33',
+    tabBarBorder: '#414858',
+    tabBarActive: '#ADB9FF',
+    tabBarActiveBg: '#3B4368',
+    tabBarInactive: '#B6C2D7',
+    chartGrid: '#414858',
+    chartAxis: '#B6C2D7',
+    chartPrimary: '#ADB9FF',
+    chartSecondaryBar: '#7A88C9',
+    chartGoalLine: '#9AAACB',
+    chartAreaFill: '#3B4368',
+    chartDotFill: '#2C313C',
   },
 };
 
@@ -83,11 +113,17 @@ export function getThemeColors(scheme: 'light' | 'dark' | null | undefined): The
 }
 
 /**
- * Figma card shadow matching `0px 3px 10px rgba(26, 38, 79, 0.07)` in light mode.
+ * Figma card shadow matching `0px 3px 10px rgba(26, 38, 79, 0.07)`.
  */
 export function getCardShadowStyle(scheme: 'light' | 'dark' | null | undefined): ViewStyle {
   if (scheme === 'dark') {
-    return {};
+    return {
+      shadowColor: '#1A264F',
+      shadowOffset: { width: 0, height: 3 },
+      shadowOpacity: 0.16,
+      shadowRadius: 10,
+      elevation: 2,
+    };
   }
   return {
     shadowColor: '#1A264F',
@@ -99,12 +135,12 @@ export function getCardShadowStyle(scheme: 'light' | 'dark' | null | undefined):
 }
 
 /**
- * Shared Tailwind surface and focus-ring classes matching Figma tokens.
+ * Shared Tailwind surface and focus-ring classes matching Figma Light & Dark tokens.
  */
 export const UI_CLASSES = {
-  card: 'rounded-[18px] border border-[#E8EBF2] bg-white dark:border-[#252D40] dark:bg-[#141824]',
-  inputFocused: 'border-[#2954E8] dark:border-[#4F75FF]',
-  inputUnfocused: 'border-[#E8EBF2] dark:border-[#252D40]',
+  card: 'rounded-[18px] border border-[#E8EBF2] bg-white dark:border-[#414858] dark:bg-[#2C313C]',
+  inputFocused: 'border-[#2954E8] dark:border-[#ADB9FF]',
+  inputUnfocused: 'border-[#E8EBF2] dark:border-[#606A80]',
 } as const;
 
 export function getInputBorderClass(focused: boolean): string {
