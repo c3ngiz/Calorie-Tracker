@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { Calendar, Home, MoreHorizontal, TrendingUp } from 'lucide-react-native';
+import { IconCalendar, IconDots, IconHome, IconTrendingUp } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -21,13 +21,13 @@ const TAB_CONFIG: Record<string, { label: string }> = {
 function renderTabIcon(routeName: string, color: string) {
   switch (routeName) {
     case 'index':
-      return <Home size={19} color={color} strokeWidth={2} />;
+      return <IconHome size={19} color={color} strokeWidth={1.8} />;
     case 'diary':
-      return <Calendar size={19} color={color} strokeWidth={2} />;
+      return <IconCalendar size={19} color={color} strokeWidth={1.8} />;
     case 'progress':
-      return <TrendingUp size={19} color={color} strokeWidth={2} />;
+      return <IconTrendingUp size={19} color={color} strokeWidth={1.8} />;
     default:
-      return <MoreHorizontal size={19} color={color} strokeWidth={2} />;
+      return <IconDots size={19} color={color} strokeWidth={1.8} />;
   }
 }
 

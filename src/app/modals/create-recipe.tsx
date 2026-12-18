@@ -1,5 +1,12 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Check, ChevronLeft, FileText, Minus, Plus, Search } from 'lucide-react-native';
+import {
+  IconCheck,
+  IconChevronLeft,
+  IconFileText,
+  IconMinus,
+  IconPlus,
+  IconSearch,
+} from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -127,7 +134,7 @@ export default function CreateRecipeModal() {
             hitSlop={8}
             className="flex-row items-center gap-1 self-start py-1 active:opacity-75"
           >
-            <ChevronLeft size={17} color={colors.textSecondary} />
+            <IconChevronLeft size={17} color={colors.textSecondary} strokeWidth={1.8} />
             <Text className="text-[13px] font-semibold text-[#575F70] dark:text-slate-400">
               Library
             </Text>
@@ -208,7 +215,7 @@ export default function CreateRecipeModal() {
                               : 'bg-[#EAF0FF] dark:bg-[#2954E8]/20'
                           }`}
                         >
-                          <FileText size={15} color={colors.primary} />
+                          <IconFileText size={15} color={colors.primary} strokeWidth={1.8} />
                         </View>
 
                         <View className="flex-1 gap-0.5">
@@ -230,11 +237,11 @@ export default function CreateRecipeModal() {
                             accessibilityLabel={`Decrease ${item.food.name}`}
                             className="h-8 w-8 items-center justify-center rounded-[12px] bg-[#FCFCFE] active:opacity-75 dark:bg-[#1D2333]"
                           >
-                            <Minus size={14} color={colors.textPrimary} />
+                            <IconMinus size={14} color={colors.textPrimary} strokeWidth={1.8} />
                           </Pressable>
 
                           <Text className="min-w-[26px] text-center text-[12px] font-semibold text-[#141822] tabular-nums dark:text-slate-50">
-                            {item.multiplier}×
+                            {item.multiplier}Ã—
                           </Text>
 
                           <Pressable
@@ -243,7 +250,7 @@ export default function CreateRecipeModal() {
                             accessibilityLabel={`Increase ${item.food.name}`}
                             className="h-8 w-8 items-center justify-center rounded-[12px] bg-[#FCFCFE] active:opacity-75 dark:bg-[#1D2333]"
                           >
-                            <Plus size={14} color={colors.textPrimary} />
+                            <IconPlus size={14} color={colors.textPrimary} strokeWidth={1.8} />
                           </Pressable>
                         </View>
                       </View>
@@ -257,7 +264,7 @@ export default function CreateRecipeModal() {
               onPress={() => setPickerOpen(true)}
               className="flex-row items-center justify-center gap-2 rounded-[15px] bg-[#EAF0FF] py-3.5 active:opacity-85 dark:bg-[#2954E8]/20"
             >
-              <Plus size={17} color={colors.textPrimary} strokeWidth={2.2} />
+              <IconPlus size={17} color={colors.textPrimary} strokeWidth={2.2} />
               <Text className="text-[14px] font-semibold text-[#141822] dark:text-slate-50">
                 Add ingredient
               </Text>
@@ -300,7 +307,7 @@ export default function CreateRecipeModal() {
           value={searchQuery}
           onChangeText={setSearchQuery}
           placeholder="Search saved foods"
-          leadingIcon={<Search size={16} color={colors.textSecondary} />}
+          leadingIcon={<IconSearch size={16} color={colors.textSecondary} strokeWidth={1.8} />}
           containerClassName="mb-3"
           className="py-2.5 text-[13px]"
         />
@@ -359,13 +366,13 @@ export default function CreateRecipeModal() {
                         {food.name}
                       </Text>
                       <Text className="text-[11px] text-[#575F70] tabular-nums dark:text-slate-400">
-                        {kcal} kcal · 1 portion
+                        {kcal} kcal Â· 1 portion
                       </Text>
                     </View>
                     {isAdded ? (
-                      <Check size={16} color={colors.primary} />
+                      <IconCheck size={16} color={colors.primary} strokeWidth={2.2} />
                     ) : (
-                      <Plus size={17} color={colors.primary} />
+                      <IconPlus size={17} color={colors.primary} strokeWidth={2} />
                     )}
                   </Pressable>
                 );

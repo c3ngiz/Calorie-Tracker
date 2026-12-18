@@ -1,4 +1,4 @@
-import { Bell, Droplets, Flame } from 'lucide-react-native';
+import { IconBell, IconDroplet, IconFlame } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -44,7 +44,7 @@ export function NotificationsDrawer({
           : streak > 0
             ? 'Keep logging today to extend your streak.'
             : 'Log a meal today to begin building your streak.',
-      icon: <Flame size={17} color={colors.primary} />,
+      icon: <IconFlame size={17} color={colors.primary} strokeWidth={1.8} />,
       onPress: onOpenDiary,
     },
     {
@@ -52,7 +52,7 @@ export function NotificationsDrawer({
       body: hasWeightToday
         ? `Recorded ${latestWeightKg?.toFixed(1) ?? '--'} kg for today.`
         : 'Add a weigh-in to keep your trend up to date.',
-      icon: <Bell size={17} color={colors.primary} />,
+      icon: <IconBell size={17} color={colors.primary} strokeWidth={1.8} />,
       onPress: onOpenProgress,
     },
     {
@@ -61,8 +61,8 @@ export function NotificationsDrawer({
         remainingKcal >= 0
           ? `${remainingKcal.toLocaleString('en-US')} kcal left`
           : `${Math.abs(remainingKcal).toLocaleString('en-US')} kcal over target`
-      }${remainingWaterMl > 0 ? ` · ${remainingWaterMl} ml water left` : ' · Water goal reached'}`,
-      icon: <Droplets size={17} color={colors.primary} />,
+      }${remainingWaterMl > 0 ? ` Â· ${remainingWaterMl} ml water left` : ' Â· Water goal reached'}`,
+      icon: <IconDroplet size={17} color={colors.primary} strokeWidth={1.8} />,
       onPress: onOpenDiary,
     },
   ];

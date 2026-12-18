@@ -1,5 +1,12 @@
 import { useFocusEffect, useLocalSearchParams } from 'expo-router';
-import { Calendar, ChevronDown, ChevronLeft, ChevronRight, GlassWater, Plus } from 'lucide-react-native';
+import {
+  IconCalendar,
+  IconChevronDown,
+  IconChevronLeft,
+  IconChevronRight,
+  IconGlass,
+  IconPlus,
+} from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -115,7 +122,7 @@ export default function DiaryScreen() {
               accessibilityLabel="Previous day"
               className="h-[44px] w-[44px] items-center justify-center rounded-[13px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
             >
-              <ChevronLeft size={19} color={colors.textPrimary} />
+              <IconChevronLeft size={19} color={colors.textPrimary} strokeWidth={1.8} />
             </Pressable>
 
             <Pressable
@@ -123,14 +130,14 @@ export default function DiaryScreen() {
               accessibilityLabel="Open month calendar"
               className="h-[44px] flex-1 flex-row items-center justify-center gap-2 rounded-[15px] bg-[#F2F4F8] px-3 active:opacity-80 dark:bg-[#1D2333]"
             >
-              <Calendar size={16} color={colors.primary} />
+              <IconCalendar size={16} color={colors.primary} strokeWidth={1.8} />
               <Text
                 className="text-[14px] font-bold text-[#141822] dark:text-slate-50"
                 numberOfLines={1}
               >
                 {formatDiaryPillDate(selectedDate)}
               </Text>
-              <ChevronDown size={13} color={colors.textSecondary} />
+              <IconChevronDown size={13} color={colors.textSecondary} strokeWidth={1.8} />
             </Pressable>
 
             <Pressable
@@ -140,7 +147,7 @@ export default function DiaryScreen() {
               style={{ opacity: isToday ? 0.68 : 1 }}
               className="h-[44px] w-[44px] items-center justify-center rounded-[13px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
             >
-              <ChevronRight size={19} color={colors.textPrimary} />
+              <IconChevronRight size={19} color={colors.textPrimary} strokeWidth={1.8} />
             </Pressable>
           </View>
 
@@ -214,9 +221,10 @@ export default function DiaryScreen() {
                           : 'bg-[#F2F4F8] dark:bg-[#1D2333]'
                       }`}
                     >
-                      <GlassWater
+                      <IconGlass
                         size={13}
                         color={isFilled ? colors.primary : colors.textSecondary}
+                        strokeWidth={1.8}
                       />
                     </Pressable>
                   );
@@ -248,7 +256,7 @@ export default function DiaryScreen() {
               onPress={() => handleOpenAddMeal()}
               className="h-[50px] flex-row items-center justify-center gap-2 rounded-[15px] bg-[#2954E8] active:opacity-90 dark:bg-[#4F75FF]"
             >
-              <Plus size={18} color="#FFFFFF" strokeWidth={2.3} />
+              <IconPlus size={18} color="#FFFFFF" strokeWidth={2.2} />
               <Text className="text-[14px] font-bold text-white">Add meal</Text>
             </Pressable>
           ) : (

@@ -1,4 +1,4 @@
-import { Apple, Moon, Soup, Sunrise } from 'lucide-react-native';
+import { IconApple, IconMoon, IconSoup, IconSunrise } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
 import { View } from 'react-native';
@@ -26,13 +26,13 @@ export function MealIcon({
   const renderIcon = () => {
     switch (mealType) {
       case 'breakfast':
-        return <Sunrise size={size} color={colors.primary} strokeWidth={2} />;
+        return <IconSunrise size={size} color={colors.primary} strokeWidth={1.8} />;
       case 'lunch':
-        return <Soup size={size} color={colors.primary} strokeWidth={2} />;
+        return <IconSoup size={size} color={colors.primary} strokeWidth={1.8} />;
       case 'evening':
-        return <Moon size={size} color={colors.primary} strokeWidth={2} />;
+        return <IconMoon size={size} color={colors.primary} strokeWidth={1.8} />;
       case 'snacks':
-        return <Apple size={size} color={colors.primary} strokeWidth={2} />;
+        return <IconApple size={size} color={colors.primary} strokeWidth={1.8} />;
     }
   };
 

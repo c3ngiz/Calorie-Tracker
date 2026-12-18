@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Check, FileText, Plus, Search, Soup } from 'lucide-react-native';
+import { IconCheck, IconFileText, IconPlus, IconSearch, IconSoup } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -108,7 +108,7 @@ export function AddMealDrawer({
       visible={visible}
       onClose={onClose}
       title="Add meal"
-      subtitle={`${formatDashboardDate(dateISO)} · Choose where to log it`}
+      subtitle={`${formatDashboardDate(dateISO)} Â· Choose where to log it`}
       keyboardAvoiding
       closeAccessibilityLabel="Close add meal drawer"
     >
@@ -126,7 +126,7 @@ export function AddMealDrawer({
         value={searchQuery}
         onChangeText={setSearchQuery}
         placeholder="Search foods and recipes"
-        leadingIcon={<Search size={17} color={colors.textSecondary} />}
+        leadingIcon={<IconSearch size={17} color={colors.textSecondary} strokeWidth={1.8} />}
         containerClassName="mb-3.5"
         className="py-2.5 text-[13px]"
       />
@@ -155,7 +155,7 @@ export function AddMealDrawer({
                       isActive ? 'text-white' : 'text-[#575F70] dark:text-slate-300'
                     }`}
                   >
-                    {m}×
+                    {m}Ã—
                   </Text>
                 </Pressable>
               );
@@ -188,7 +188,7 @@ export function AddMealDrawer({
               }}
               className="flex-row items-center gap-1 rounded-[11px] bg-[#2954E8] px-3.5 py-2 dark:bg-[#4F75FF]"
             >
-              <Plus size={14} color="#FFFFFF" />
+              <IconPlus size={14} color="#FFFFFF" strokeWidth={2} />
               <Text className="text-[12px] font-bold text-white">New food</Text>
             </Pressable>
             <Pressable
@@ -198,7 +198,7 @@ export function AddMealDrawer({
               }}
               className="flex-row items-center gap-1 rounded-[11px] bg-[#EAF0FF] px-3.5 py-2 dark:bg-[#2954E8]/20"
             >
-              <Plus size={14} color={colors.primary} />
+              <IconPlus size={14} color={colors.primary} strokeWidth={2} />
               <Text className="text-[12px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
                 New recipe
               </Text>
@@ -220,8 +220,8 @@ export function AddMealDrawer({
               const portion = calculateMacrosForPortion(food, effectiveGrams);
               const isRecipe = food.is_recipe === 1;
               const portionLabel = isRecipe
-                ? `${isSelected && multiplier !== 1 ? `${multiplier}×` : '1'} serving · recipe`
-                : `${isSelected && multiplier !== 1 ? `${multiplier}×` : '1'} portion`;
+                ? `${isSelected && multiplier !== 1 ? `${multiplier}Ã—` : '1'} serving Â· recipe`
+                : `${isSelected && multiplier !== 1 ? `${multiplier}Ã—` : '1'} portion`;
 
               return (
                 <Pressable
@@ -241,9 +241,9 @@ export function AddMealDrawer({
                     }`}
                   >
                     {isRecipe ? (
-                      <Soup size={16} color={colors.primary} />
+                      <IconSoup size={16} color={colors.primary} strokeWidth={1.8} />
                     ) : (
-                      <FileText size={16} color={colors.primary} />
+                      <IconFileText size={16} color={colors.primary} strokeWidth={1.8} />
                     )}
                   </View>
 
@@ -264,7 +264,7 @@ export function AddMealDrawer({
                   </Text>
 
                   {isSelected ? (
-                    <Check size={16} color={colors.primary} strokeWidth={2.5} />
+                    <IconCheck size={16} color={colors.primary} strokeWidth={2.4} />
                   ) : null}
                 </Pressable>
               );

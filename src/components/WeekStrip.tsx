@@ -1,4 +1,4 @@
-import { Check, Flame } from 'lucide-react-native';
+import { IconCheck, IconFlame } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -27,7 +27,7 @@ export function WeekStrip({ streak, days, onSelectDay }: WeekStripProps) {
         </Text>
 
         <View className="flex-row items-center gap-1 rounded-[15px] bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#2954E8]/20">
-          <Flame size={13} color={colors.primary} strokeWidth={2.2} />
+          <IconFlame size={13} color={colors.primary} strokeWidth={2} />
           <Text className="text-[11px] font-bold text-[#2954E8] tabular-nums dark:text-[#6B8CFF]">
             {streak} {streak === 1 ? 'day' : 'days'}
           </Text>
@@ -60,9 +60,9 @@ export function WeekStrip({ streak, days, onSelectDay }: WeekStripProps) {
                 }`}
               >
                 {isTodayLogged ? (
-                  <Check size={13} color="#FFFFFF" strokeWidth={2.6} />
+                  <IconCheck size={13} color="#FFFFFF" strokeWidth={2.4} />
                 ) : isPastLogged ? (
-                  <Check size={13} color={colors.primary} strokeWidth={2.6} />
+                  <IconCheck size={13} color={colors.primary} strokeWidth={2.4} />
                 ) : day.isToday ? (
                   <View className="h-1.5 w-1.5 rounded-full bg-[#2954E8] dark:bg-[#6B8CFF]" />
                 ) : null}

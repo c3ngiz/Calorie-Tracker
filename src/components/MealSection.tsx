@@ -1,4 +1,4 @@
-import { Plus, Trash2 } from 'lucide-react-native';
+import { IconPlus, IconTrash } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -36,7 +36,7 @@ export function MealSection({
   }));
 
   const sectionTotals = sumMacros(entryMacros.map((item) => item.macros));
-  const summaryNames = Array.from(new Set(entries.map((e) => e.food_name))).join(' · ');
+  const summaryNames = Array.from(new Set(entries.map((e) => e.food_name))).join(' Â· ');
   const latestTimestamp =
     entries.length > 0 ? formatEntryTime(entries[entries.length - 1].created_at) : '';
 
@@ -98,7 +98,7 @@ export function MealSection({
                   {entry.food_name}
                 </Text>
                 <Text className="text-[10px] font-medium text-[#575F70] tabular-nums dark:text-slate-400">
-                  {Math.round(entry.grams)}g · C {macros.carbs}g · P {macros.protein}g · F{' '}
+                  {Math.round(entry.grams)}g Â· C {macros.carbs}g Â· P {macros.protein}g Â· F{' '}
                   {macros.fat}g
                 </Text>
               </View>
@@ -113,7 +113,7 @@ export function MealSection({
                   accessibilityLabel={`Delete ${entry.food_name}`}
                   className="p-1"
                 >
-                  <Trash2 size={14} color={colors.danger} />
+                  <IconTrash size={14} color={colors.danger} strokeWidth={1.8} />
                 </Pressable>
               </View>
             </View>
@@ -123,7 +123,7 @@ export function MealSection({
             onPress={() => onAddMealPress(mealType)}
             className="mt-0.5 flex-row items-center justify-center gap-1 rounded-[10px] bg-[#EAF0FF] py-1.5 active:opacity-80 dark:bg-[#2954E8]/20"
           >
-            <Plus size={13} color={colors.primary} />
+            <IconPlus size={13} color={colors.primary} strokeWidth={2} />
             <Text className="text-[11px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
               Add to {MEAL_LABELS[mealType].toLowerCase()}
             </Text>

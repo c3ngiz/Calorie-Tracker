@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
-import { Bell, ChevronRight } from 'lucide-react-native';
+import { IconBell, IconChevronRight } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
@@ -147,7 +147,7 @@ export default function DashboardScreen() {
         const uniqueNames = Array.from(new Set(list.map((e) => e.food_name)));
         map[mealType] = {
           calories: mealTotals.calories,
-          summary: uniqueNames.join(' · '),
+          summary: uniqueNames.join(' Â· '),
         };
       }
     }
@@ -210,7 +210,7 @@ export default function DashboardScreen() {
               style={getCardShadowStyle(colorScheme)}
               className="relative h-[45px] w-[45px] items-center justify-center rounded-[13px] border border-[#E8EBF2] bg-white active:opacity-80 dark:border-[#252D40] dark:bg-[#141824]"
             >
-              <Bell size={19} color={colors.textPrimary} strokeWidth={2} />
+              <IconBell size={19} color={colors.textPrimary} strokeWidth={1.8} />
               {hasUnreadNotification ? (
                 <View className="absolute top-2 right-2.5 h-[7px] w-[7px] rounded-full bg-[#2954E8] dark:bg-[#4F75FF]" />
               ) : null}
@@ -250,7 +250,7 @@ export default function DashboardScreen() {
                 <Text className="text-[12px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
                   View diary
                 </Text>
-                <ChevronRight size={13} color={colors.primary} strokeWidth={2.5} />
+                <IconChevronRight size={13} color={colors.primary} strokeWidth={2.2} />
               </Pressable>
             </View>
 

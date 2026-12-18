@@ -1,14 +1,14 @@
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
-  Check,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Plus,
-  Search,
-  Soup,
-  Trash2,
-} from 'lucide-react-native';
+  IconCheck,
+  IconChevronLeft,
+  IconChevronRight,
+  IconFileText,
+  IconPlus,
+  IconSearch,
+  IconSoup,
+  IconTrash,
+} from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native';
@@ -117,7 +117,7 @@ export default function FoodLibraryScreen() {
             hitSlop={8}
             className="flex-row items-center gap-1 self-start py-1 active:opacity-75"
           >
-            <ChevronLeft size={16} color={colors.textSecondary} />
+            <IconChevronLeft size={16} color={colors.textSecondary} strokeWidth={1.8} />
             <Text className="text-[13px] font-semibold text-[#575F70] dark:text-slate-400">
               More
             </Text>
@@ -141,7 +141,7 @@ export default function FoodLibraryScreen() {
               value={searchQuery}
               onChangeText={setSearchQuery}
               placeholder="Search foods and recipes"
-              leadingIcon={<Search size={17} color={colors.textSecondary} />}
+              leadingIcon={<IconSearch size={17} color={colors.textSecondary} strokeWidth={1.8} />}
               className="text-[14px] font-normal"
             />
 
@@ -156,7 +156,7 @@ export default function FoodLibraryScreen() {
                 onPress={() => router.push('/modals/create-food')}
                 className="flex-1 flex-row items-center justify-center gap-2 rounded-[15px] bg-[#2954E8] py-3.5 active:opacity-90 dark:bg-[#4F75FF]"
               >
-                <Plus size={17} color="#FFFFFF" strokeWidth={2.2} />
+                <IconPlus size={17} color="#FFFFFF" strokeWidth={2.2} />
                 <Text className="text-[14px] font-semibold text-white">New food</Text>
               </Pressable>
 
@@ -164,7 +164,7 @@ export default function FoodLibraryScreen() {
                 onPress={() => router.push('/modals/create-recipe')}
                 className="flex-1 flex-row items-center justify-center gap-2 rounded-[15px] bg-[#EAF0FF] py-3.5 active:opacity-85 dark:bg-[#2954E8]/20"
               >
-                <Plus size={17} color={colors.textPrimary} strokeWidth={2.2} />
+                <IconPlus size={17} color={colors.textPrimary} strokeWidth={2.2} />
                 <Text className="text-[14px] font-semibold text-[#141822] dark:text-slate-50">
                   New recipe
                 </Text>
@@ -197,8 +197,8 @@ export default function FoodLibraryScreen() {
                   const isRecipe = food.is_recipe === 1;
                   const portion = calculateMacrosForPortion(food, getDefaultPortionGrams(food));
                   const subtitle = isRecipe
-                    ? `Recipe · ${food.servings && food.servings > 1 ? `${food.servings} servings` : '1 serving'}`
-                    : 'Food · 1 portion';
+                    ? `Recipe Â· ${food.servings && food.servings > 1 ? `${food.servings} servings` : '1 serving'}`
+                    : 'Food Â· 1 portion';
 
                   return (
                     <View key={food.id}>
@@ -217,9 +217,9 @@ export default function FoodLibraryScreen() {
                           }`}
                         >
                           {isRecipe ? (
-                            <Soup size={16} color={colors.primary} />
+                            <IconSoup size={16} color={colors.primary} strokeWidth={1.8} />
                           ) : (
-                            <FileText size={16} color={colors.primary} />
+                            <IconFileText size={16} color={colors.primary} strokeWidth={1.8} />
                           )}
                         </View>
 
@@ -238,7 +238,7 @@ export default function FoodLibraryScreen() {
                         <Text className="text-[12px] font-semibold text-[#141822] tabular-nums dark:text-slate-50">
                           {portion.calories} kcal
                         </Text>
-                        <ChevronRight size={14} color={colors.textSecondary} />
+                        <IconChevronRight size={14} color={colors.textSecondary} strokeWidth={1.8} />
                       </Pressable>
                     </View>
                   );
@@ -247,9 +247,9 @@ export default function FoodLibraryScreen() {
             )}
 
             <View className="flex-row items-center gap-1.5 pt-1">
-              <Check size={14} color={colors.textSecondary} />
+              <IconCheck size={14} color={colors.textSecondary} strokeWidth={2} />
               <Text className="text-[12px] font-medium text-[#575F70] dark:text-slate-400">
-                Available offline · Stored on this device
+                Available offline Â· Stored on this device
               </Text>
             </View>
           </View>
@@ -313,7 +313,7 @@ export default function FoodLibraryScreen() {
                 onPress={handleDeleteSelected}
                 className="h-[46px] flex-row items-center justify-center gap-1.5 rounded-[14px] bg-rose-500/10 px-4 active:opacity-80"
               >
-                <Trash2 size={16} color={colors.danger} />
+                <IconTrash size={16} color={colors.danger} strokeWidth={1.8} />
                 <Text className="text-[13px] font-bold text-rose-600 dark:text-rose-400">
                   Delete
                 </Text>

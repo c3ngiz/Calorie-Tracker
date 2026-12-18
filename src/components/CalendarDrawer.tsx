@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react-native';
+import { IconChevronLeft, IconChevronRight } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -63,7 +63,7 @@ export function CalendarDrawer({
             accessibilityLabel="Previous month"
             className="h-7 w-7 items-center justify-center rounded-[9px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
           >
-            <ChevronLeft size={15} color={colors.textPrimary} />
+            <IconChevronLeft size={15} color={colors.textPrimary} strokeWidth={1.8} />
           </Pressable>
 
           <Text className="text-[16px] font-bold text-[#141822] dark:text-slate-50">
@@ -76,7 +76,7 @@ export function CalendarDrawer({
             accessibilityLabel="Next month"
             className="h-7 w-7 items-center justify-center rounded-[9px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
           >
-            <ChevronRight size={15} color={colors.textPrimary} />
+            <IconChevronRight size={15} color={colors.textPrimary} strokeWidth={1.8} />
           </Pressable>
         </View>
 

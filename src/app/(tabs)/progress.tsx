@@ -1,5 +1,5 @@
 import { useFocusEffect } from 'expo-router';
-import { Plus } from 'lucide-react-native';
+import { IconPlus } from '@/components/Icons';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, ScrollView, Text, View } from 'react-native';
 
@@ -123,7 +123,7 @@ export default function ProgressScreen() {
     const latest = weightLogs[weightLogs.length - 1];
     const diff = roundMacro(latest.weight_kg - first.weight_kg, 1);
     const formatted =
-      diff < 0 ? `−${Math.abs(diff).toFixed(1)}` : diff > 0 ? `+${diff.toFixed(1)}` : '0.0';
+      diff < 0 ? `âˆ’${Math.abs(diff).toFixed(1)}` : diff > 0 ? `+${diff.toFixed(1)}` : '0.0';
     const suffix = timeframe === '7d' ? 'this week' : `in ${timeframe}`;
     return `${formatted} kg ${suffix}`;
   }, [weightLogs, timeframe]);
@@ -223,7 +223,7 @@ export default function ProgressScreen() {
               }}
               className="flex-row items-center justify-center gap-2 rounded-[15px] bg-[#2954E8] py-3.5 active:opacity-90 dark:bg-[#4F75FF]"
             >
-              <Plus size={18} color="#FFFFFF" strokeWidth={2.3} />
+              <IconPlus size={18} color="#FFFFFF" strokeWidth={2.2} />
               <Text className="text-[14px] font-semibold text-white">Log weight</Text>
             </Pressable>
           </View>

@@ -1,4 +1,4 @@
-import { X } from 'lucide-react-native';
+import { IconX } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useState } from 'react';
 import { Pressable, Text, TextInput, View, type TextInputProps } from 'react-native';
@@ -84,7 +84,7 @@ export function StyledInput({
             accessibilityLabel="Clear text"
             className="ml-1.5 p-0.5 active:opacity-70"
           >
-            <X size={15} color={colors.textSecondary} />
+            <IconX size={15} color={colors.textSecondary} strokeWidth={1.8} />
           </Pressable>
         ) : null}
         {suffix ? (

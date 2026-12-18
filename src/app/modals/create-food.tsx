@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { Check, ChevronLeft } from 'lucide-react-native';
+import { IconCheck, IconChevronLeft } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -136,7 +136,7 @@ export default function CreateFoodModal() {
             hitSlop={8}
             className="flex-row items-center gap-1 self-start py-1 active:opacity-75"
           >
-            <ChevronLeft size={17} color={colors.textSecondary} />
+            <IconChevronLeft size={17} color={colors.textSecondary} strokeWidth={1.8} />
             <Text className="text-[13px] font-semibold text-[#575F70] dark:text-slate-400">
               Library
             </Text>
@@ -201,14 +201,14 @@ export default function CreateFoodModal() {
               <Text className="text-[13px] font-medium text-[#F0F5FF]">kcal per portion</Text>
             </View>
             <Text className="text-[12px] text-[#F0F5FF]">
-              Carbohydrates × 4 + Protein × 4 + Fat × 9
+              Carbohydrates Ã— 4 + Protein Ã— 4 + Fat Ã— 9
             </Text>
           </View>
 
           <View className="flex-row items-center gap-1.5">
-            <Check size={14} color={colors.textSecondary} />
+            <IconCheck size={14} color={colors.textSecondary} strokeWidth={2} />
             <Text className="text-[12px] font-medium text-[#575F70] dark:text-slate-400">
-              Available offline · Stored on this device
+              Available offline Â· Stored on this device
             </Text>
           </View>
 

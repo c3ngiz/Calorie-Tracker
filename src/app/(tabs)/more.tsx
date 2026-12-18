@@ -1,14 +1,14 @@
 import { Image } from 'expo-image';
 import { useFocusEffect, useRouter } from 'expo-router';
 import {
-  Bell,
-  ChevronRight,
-  Download,
-  FileText,
-  ShieldCheck,
-  SlidersHorizontal,
-  Target,
-} from 'lucide-react-native';
+  IconAdjustmentsHorizontal,
+  IconBell,
+  IconChevronRight,
+  IconDownload,
+  IconFileText,
+  IconShieldCheck,
+  IconTarget,
+} from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useState } from 'react';
 import { Alert, Pressable, ScrollView, Share, Text, View } from 'react-native';
@@ -47,7 +47,7 @@ function SettingsRow({ icon, title, subtitle, onPress }: SettingsRowProps) {
           {subtitle}
         </Text>
       </View>
-      <ChevronRight size={15} color={colors.textSecondary} />
+      <IconChevronRight size={15} color={colors.textSecondary} strokeWidth={1.8} />
     </Pressable>
   );
 }
@@ -190,13 +190,13 @@ export default function MoreScreen() {
 
   const trackingRows: SettingsRowProps[] = [
     {
-      icon: <FileText size={17} color={colors.primary} />,
+      icon: <IconFileText size={17} color={colors.primary} strokeWidth={1.8} />,
       title: 'Food & recipes',
       subtitle: 'Manage your reusable foods and recipes',
       onPress: () => router.push('/(tabs)/food-library'),
     },
     {
-      icon: <Target size={17} color={colors.primary} />,
+      icon: <IconTarget size={17} color={colors.primary} strokeWidth={1.8} />,
       title: 'Daily goals',
       subtitle: 'Calories, macros and water',
       onPress: () => {
@@ -205,7 +205,7 @@ export default function MoreScreen() {
       },
     },
     {
-      icon: <SlidersHorizontal size={17} color={colors.primary} />,
+      icon: <IconAdjustmentsHorizontal size={17} color={colors.primary} strokeWidth={1.8} />,
       title: 'Units',
       subtitle: 'Kilograms and milliliters',
       onPress: () => setActiveSheet('units'),
@@ -214,13 +214,13 @@ export default function MoreScreen() {
 
   const appRows: SettingsRowProps[] = [
     {
-      icon: <Bell size={17} color={colors.primary} />,
+      icon: <IconBell size={17} color={colors.primary} strokeWidth={1.8} />,
       title: 'Reminders',
       subtitle: 'Meal logging and weigh-ins',
       onPress: () => setActiveSheet('reminders'),
     },
     {
-      icon: <Download size={17} color={colors.primary} />,
+      icon: <IconDownload size={17} color={colors.primary} strokeWidth={1.8} />,
       title: 'Export data',
       subtitle: 'Save a copy of your tracking history',
       onPress: handleExportData,
@@ -269,7 +269,7 @@ export default function MoreScreen() {
                   On-device profile
                 </Text>
               </View>
-              <ShieldCheck size={20} color={colors.primary} />
+              <IconShieldCheck size={20} color={colors.primary} strokeWidth={1.8} />
             </Pressable>
           </View>
 
@@ -311,7 +311,7 @@ export default function MoreScreen() {
 
           <View className="flex-row items-center gap-2.5 rounded-[16px] bg-[#EAF0FF] p-3 dark:bg-[#2954E8]/20">
             <View className="h-[34px] w-[34px] items-center justify-center rounded-[13px] bg-white dark:bg-[#141824]">
-              <ShieldCheck size={18} color={colors.primary} />
+              <IconShieldCheck size={18} color={colors.primary} strokeWidth={1.8} />
             </View>
             <View className="flex-1 gap-0.5">
               <Text className="text-[13px] font-bold text-[#141822] dark:text-slate-50">

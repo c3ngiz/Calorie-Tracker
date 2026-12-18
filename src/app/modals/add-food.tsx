@@ -1,5 +1,5 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
-import { Check, Plus, Search, X } from 'lucide-react-native';
+import { IconCheck, IconPlus, IconSearch, IconX } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React, { useCallback, useMemo, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
@@ -92,7 +92,7 @@ export default function AddFoodModal() {
             Log food (custom grams)
           </Text>
           <Text className="text-[12px] text-[#575F70] tabular-nums dark:text-slate-400">
-            {targetDate} · {MEAL_LABELS[mealType]}
+            {targetDate} Â· {MEAL_LABELS[mealType]}
           </Text>
         </View>
         <Pressable
@@ -101,7 +101,7 @@ export default function AddFoodModal() {
           accessibilityLabel="Close log food modal"
           className="h-9 w-9 items-center justify-center rounded-[12px] bg-[#F2F4F8] dark:bg-[#1D2333]"
         >
-          <X size={18} color={colors.textPrimary} />
+          <IconX size={18} color={colors.textPrimary} strokeWidth={1.8} />
         </Pressable>
       </View>
 
@@ -191,7 +191,7 @@ export default function AddFoodModal() {
                 onPress={() => router.push('/modals/create-food')}
                 className="flex-row items-center gap-1 rounded-full bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#2954E8]/20"
               >
-                <Plus size={12} color={colors.primary} />
+                <IconPlus size={12} color={colors.primary} strokeWidth={2} />
                 <Text className="text-[11px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
                   New food
                 </Text>
@@ -200,7 +200,7 @@ export default function AddFoodModal() {
                 onPress={() => router.push('/modals/create-recipe')}
                 className="flex-row items-center gap-1 rounded-full bg-[#EAF0FF] px-2.5 py-1 dark:bg-[#2954E8]/20"
               >
-                <Plus size={12} color={colors.primary} />
+                <IconPlus size={12} color={colors.primary} strokeWidth={2} />
                 <Text className="text-[11px] font-bold text-[#2954E8] dark:text-[#6B8CFF]">
                   New recipe
                 </Text>
@@ -214,7 +214,7 @@ export default function AddFoodModal() {
             value={searchQuery}
             onChangeText={setSearchQuery}
             placeholder="Search foods or recipes..."
-            leadingIcon={<Search size={16} color={colors.textSecondary} />}
+            leadingIcon={<IconSearch size={16} color={colors.textSecondary} strokeWidth={1.8} />}
             className="text-[14px] font-normal"
           />
 
@@ -261,11 +261,11 @@ export default function AddFoodModal() {
                         ) : null}
                       </View>
                       <Text className="mt-0.5 text-[11px] text-[#575F70] tabular-nums dark:text-slate-400">
-                        {kcalPer100} kcal/100g · C {food.carbs_per_100g}g · P{' '}
-                        {food.protein_per_100g}g · F {food.fat_per_100g}g
+                        {kcalPer100} kcal/100g Â· C {food.carbs_per_100g}g Â· P{' '}
+                        {food.protein_per_100g}g Â· F {food.fat_per_100g}g
                       </Text>
                     </View>
-                    {isSelected ? <Check size={17} color={colors.primary} /> : null}
+                    {isSelected ? <IconCheck size={17} color={colors.primary} strokeWidth={2.2} /> : null}
                   </Pressable>
                 );
               })}

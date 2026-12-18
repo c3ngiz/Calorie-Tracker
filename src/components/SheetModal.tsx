@@ -1,4 +1,4 @@
-import { X } from 'lucide-react-native';
+import { IconX } from '@/components/Icons';
 import { useColorScheme } from 'nativewind';
 import React from 'react';
 import { Modal, Pressable, ScrollView, Text, View } from 'react-native';
@@ -6,7 +6,7 @@ import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { getThemeColors } from '@/constants/theme';
-import { Z_CLASS, getLayerStyle } from '@/constants/zIndex';
+import { Z_CLASS, Z_INDEX, getLayerStyle } from '@/constants/zIndex';
 
 interface SheetModalProps {
   visible: boolean;
@@ -56,12 +56,12 @@ export function SheetModal({
     <View
       className={`${
         isTop ? 'rounded-b-[23px] pb-4' : 'rounded-t-[23px] pt-3.5'
-      } bg-white px-5 dark:bg-[#141824] ${Z_CLASS.modal}`}
+      } bg-white px-5 dark:bg-[#2E333F] ${Z_CLASS.modal}`}
       style={[getLayerStyle('modal'), sheetPaddingStyle]}
     >
       {shouldShowHandle ? (
         <View className="mb-3 items-center">
-          <View className="h-1 w-8 rounded-full bg-[#C5CDDC] dark:bg-slate-600" />
+          <View className="h-1 w-8 rounded-full bg-[#C5CDDC] dark:bg-[#64738F]" />
         </View>
       ) : null}
 
@@ -92,7 +92,7 @@ export function SheetModal({
                 accessibilityLabel={closeAccessibilityLabel}
                 className="h-[38px] w-[38px] items-center justify-center rounded-[12px] bg-[#F2F4F8] active:opacity-80 dark:bg-[#1D2333]"
               >
-                <X size={18} color={colors.textPrimary} />
+                <IconX size={18} color={colors.textPrimary} strokeWidth={1.8} />
               </Pressable>
             )}
           </View>
@@ -107,7 +107,8 @@ export function SheetModal({
 
       {scrollable ? (
         <ScrollView
-          style={{ flexShrink: 1 }}
+          style={{ flexGrow: 0, flexShrink: 1 }}
+          nestedScrollEnabled
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
@@ -132,22 +133,24 @@ export function SheetModal({
         <Pressable
           onPress={onClose}
           className={`absolute inset-0 ${Z_CLASS.backdrop}`}
-          style={[getLayerStyle('backdrop'), { backgroundColor: colors.backdrop }]}
+          style={{ zIndex: Z_INDEX.backdrop, elevation: 0, backgroundColor: colors.backdrop }}
         />
 
         {keyboardAvoiding && !isTop ? (
           <KeyboardAvoidingView
             behavior="padding"
-            automaticOffset
+            automaticOffset={false}
             pointerEvents="box-none"
-            className="flex-1 justify-end"
+            className={`flex-1 justify-end ${Z_CLASS.modal}`}
+            style={{ zIndex: Z_INDEX.modal, elevation: 0 }}
           >
             {sheetContent}
           </KeyboardAvoidingView>
         ) : (
           <View
             pointerEvents="box-none"
-            className={`flex-1 ${isTop ? 'justify-start' : 'justify-end'}`}
+            className={`flex-1 ${isTop ? 'justify-start' : 'justify-end'} ${Z_CLASS.modal}`}
+            style={{ zIndex: Z_INDEX.modal, elevation: 0 }}
           >
             {sheetContent}
           </View>
